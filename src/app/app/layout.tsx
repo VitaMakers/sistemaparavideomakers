@@ -1,13 +1,13 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import Topbar from "@/components/Topbar";
 
-const nav = [
-  { href: "/app", label: "Projetos", icon: "▦" },
-  { href: "/app/loja", label: "Loja", icon: "✱" },
-  { href: "/app/site", label: "Meu site", icon: "◳" },
-  { href: "/app/config", label: "Configurações", icon: "⚙" },
-];
+const capPorPlano: Record<string, number> = {
+  gratis: 5,
+  essencial: 50,
+  pro: 120,
+  studio: 500,
+};
 
 async function sair() {
   "use server";
@@ -21,53 +21,35 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) redirect("/entrar");
 
   const { data: membros } = await supabase
     .from("tenant_members")
-    .select("tenants(nome, plano)")
+    .select("tenants(nome, slug, plano, storage_usado_bytes)")
     .limit(1);
-  const tenant = (membros?.[0]?.tenants ?? null) as { nome: string; plano: string } | null;
+  const tenant = (membros?.[0]?.tenants ?? null) as {
+    nome: string;
+    slug: string;
+    plano: string;
+    storage_usado_bytes: number;
+  } | null;
+
+  const estudio = tenant?.nome ?? "Meu estúdio";
+  const inicial = estudio.trim().charAt(0).toUpperCase() || "L";
+  const usadoGb = Math.round(((tenant?.storage_usado_bytes ?? 0) / 1e9) * 10) / 10;
+  const capGb = capPorPlano[tenant?.plano ?? "gratis"] ?? 5;
 
   return (
-    <div className="flex min-h-screen bg-bg">
-      <aside className="hidden w-60 flex-none flex-col border-r border-line bg-panel px-3 py-5 md:flex">
-        <div className="flex items-center gap-2.5 px-2">
-          <span className="relative block h-7 w-7 rounded-full bg-accent">
-            <span className="absolute inset-[8px] rounded-full bg-panel" />
-          </span>
-          <span className="font-head text-lg font-semibold">Luma</span>
-        </div>
-        <nav className="mt-7 flex flex-col gap-1">
-          {nav.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition hover:bg-panel-2 hover:text-ink"
-            >
-              <span className="w-4 text-center text-faint">{n.icon}</span>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-auto rounded-xl border border-line bg-panel-2 p-3 text-xs text-muted">
-          <div className="font-semibold text-ink">{tenant?.nome ?? "Meu estúdio"}</div>
-          <div className="mt-0.5 capitalize">Plano {tenant?.plano ?? "grátis"}</div>
-          <div className="mt-1 truncate text-faint">{user?.email}</div>
-          <form action={sair}>
-            <button className="mt-2 text-accent hover:underline">Sair</button>
-          </form>
-        </div>
-      </aside>
-
-      <div className="flex-1">
-        <div className="flex items-center gap-2.5 border-b border-line bg-panel px-4 py-3 md:hidden">
-          <span className="relative block h-6 w-6 rounded-full bg-accent">
-            <span className="absolute inset-[7px] rounded-full bg-panel" />
-          </span>
-          <span className="font-head text-base font-semibold">Luma</span>
-        </div>
-        {children}
-      </div>
+    <div className="min-h-screen bg-bg">
+      <Topbar
+        estudio={estudio}
+        inicial={inicial}
+        slug={tenant?.slug ?? null}
+        usadoGb={usadoGb}
+        capGb={capGb}
+        sair={sair}
+      />
+      <main>{children}</main>
     </div>
   );
 }

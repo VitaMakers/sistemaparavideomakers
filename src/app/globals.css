@@ -2,31 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ---- Identidade Luma — conceito atelier claro, acento cobalto ---- */
+/* ---- Identidade Luma — atelier clássico, marfim e verde-garrafa ---- */
 :root {
-  --bg: #f7f7f4;
-  --panel: #ffffff;
-  --panel-2: #fbfbf9;
-  --line: #e7e6e0;
-  --ink: #17191c;
-  --muted: #5e615f;
-  --faint: #9a9b95;
-  --accent: #2b4be0;
-  --accent-soft: #e8ecfd;
-  --warm: #c9603c;
+  --bg: #f5f3ee;        /* marfim: fundo das telas do sistema */
+  --panel: #ffffff;     /* cartões */
+  --panel-2: #fbfaf7;   /* superfície quente */
+  --line: #d9d3c6;      /* linhas e bordas */
+  --ink: #171512;       /* tinta */
+  --muted: #5f5a51;     /* texto secundário */
+  --faint: #8e887b;     /* texto terciário / ícones */
+  --accent: #22382c;    /* verde-garrafa */
+  --accent-soft: #e7ede8;
+  --warm: #8a6f3f;      /* latão */
 }
 
 :root[data-theme="dark"] {
-  --bg: #131417;
-  --panel: #1c1e22;
-  --panel-2: #23252a;
-  --line: #2e3136;
-  --ink: #f1f1ee;
-  --muted: #a6a8a4;
-  --faint: #6e716d;
-  --accent: #7e97ff;
-  --accent-soft: #1c2340;
-  --warm: #e0906e;
+  --bg: #141210;
+  --panel: #1e1b17;
+  --panel-2: #26231e;
+  --line: #322e28;
+  --ink: #f3efe7;
+  --muted: #b2aa9c;
+  --faint: #7c766b;
+  --accent: #8fb29a;
+  --accent-soft: #23302a;
+  --warm: #d8cbae;
   color-scheme: dark;
 }
 
