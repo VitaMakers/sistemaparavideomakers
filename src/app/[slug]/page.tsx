@@ -43,7 +43,7 @@ const CSS = `
 .st .hero{position:relative;height:min(calc(100vh - 96px),58vw);min-height:560px;margin-top:-6px}
 .st .hero .lead{position:absolute;z-index:4;top:clamp(8px,2.2vw,44px);left:clamp(20px,3.2vw,56px);max-width:420px;font-weight:500;font-size:clamp(20px,1.95vw,31px);line-height:1.18;letter-spacing:-0.035em;margin:0}
 .st .hero h1{position:absolute;z-index:1;left:0;right:0;top:47%;transform:translateY(-50%);margin:0;text-align:center;line-height:.8;white-space:nowrap;letter-spacing:-0.035em}
-.st .vao{display:inline-block;width:.52em}
+.st .vao{display:none}
 .st .hero .retrato{position:absolute;z-index:2;left:50%;bottom:0;transform:translateX(-50%);height:76%;aspect-ratio:3/4;object-fit:cover;border-radius:999px 999px 0 0}
 .st .hero .base{position:absolute;z-index:4;left:clamp(20px,3.2vw,56px);bottom:clamp(20px,2.6vw,44px);max-width:360px}
 .st .hero .base p{margin:0 0 22px;font-size:clamp(15px,1.15vw,18px);line-height:1.6;color:var(--muted)}
