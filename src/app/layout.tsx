@@ -20,7 +20,7 @@ const fraunces = Fraunces({
   variable: "--font-display",
   display: "swap",
   axes: ["opsz", "SOFT", "WONK"],
-  style: ["normal", "italic"],
+  style: ["normal"], // o itálico é a forma reta inclinada pelo navegador
 });
 
 // Sem serifa geométrica do site público.

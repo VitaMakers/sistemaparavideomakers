@@ -43,6 +43,7 @@ const CSS = `
 .st .hero{position:relative;height:min(calc(100vh - 96px),58vw);min-height:560px;margin-top:-6px}
 .st .hero .lead{position:absolute;z-index:4;top:clamp(8px,2.2vw,44px);left:clamp(20px,3.2vw,56px);max-width:420px;font-weight:500;font-size:clamp(20px,1.95vw,31px);line-height:1.18;letter-spacing:-0.035em;margin:0}
 .st .hero h1{position:absolute;z-index:1;left:0;right:0;top:47%;transform:translateY(-50%);margin:0;text-align:center;line-height:.8;white-space:nowrap;letter-spacing:-0.035em}
+.st .hero h1 .vao{display:inline-block;width:.52em}
 .st .hero .retrato{position:absolute;z-index:2;left:50%;bottom:0;transform:translateX(-50%);height:76%;aspect-ratio:3/4;object-fit:cover;border-radius:999px 999px 0 0}
 .st .hero .base{position:absolute;z-index:4;left:clamp(20px,3.2vw,56px);bottom:clamp(20px,2.6vw,44px);max-width:360px}
 .st .hero .base p{margin:0 0 22px;font-size:clamp(15px,1.15vw,18px);line-height:1.6;color:var(--muted)}
@@ -131,6 +132,7 @@ const CSS = `
   .st .hero{height:auto;min-height:0;padding:10px 20px 24px;display:flex;flex-direction:column}
   .st .hero .lead,.st .hero .base,.st .flut,.st .hero h1,.st .hero .retrato{position:static;transform:none}
   .st .hero h1{margin:26px -20px -9vw;font-size:var(--fs-m)!important;overflow:hidden}
+  .st .hero h1 .vao{display:none}
   .st .hero .retrato{height:auto;width:72%;margin:0 auto;position:relative;left:auto;bottom:auto;z-index:2}
   .st nav{padding:18px 20px}
   .st nav>.fat{font-size:24px!important;white-space:nowrap}
@@ -170,7 +172,8 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
 
   const fotos = (fotosRaw ?? []) as Foto[];
   const total = count ?? fotos.length;
-  const nome = (estudio.nome ?? "Estúdio").trim();
+  // Por enquanto o site mostra "Tona" (pedido do dono do produto); depois volta a usar estudio.nome.
+  const nome = "Tona";
   // foto(i) roda em círculo: nenhuma área fica vazia com poucas fotos
   const f = (i: number) => (fotos.length ? u(fotos[i % fotos.length].chave_original) : null);
   const Img = ({ i, alt = "", className }: { i: number; alt?: string; className?: string }) => {
@@ -180,7 +183,11 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
 
   // o nome ocupa a largura da tela, seja curto ou longo
   const n = Math.max(nome.length, 4);
-  const fs = `${Math.min(27, 165 / n).toFixed(2)}vw`;
+  const fs = `${Math.min(34, 150 / n).toFixed(2)}vw`;
+  // o nome abre no meio: o vão central é onde entra a imagem do topo
+  const corte = nome.includes(" ") ? nome.indexOf(" ") : Math.ceil(nome.length / 2);
+  const nomeA = nome.slice(0, corte);
+  const nomeB = nome.slice(corte).trim();
   const palavra = nome.split(" ")[0].toLowerCase();
 
   const Pill = ({ children, light }: { children: React.ReactNode; light?: boolean }) => (
@@ -202,8 +209,8 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
       {/* ===== HERO: nome gigante atrás, foto no centro por cima ===== */}
       <header className="hero">
         <p className="lead">Fotografia e filme para ensaios, casamentos e eventos.</p>
-        <h1 className="fat" style={{ fontSize: fs, ["--fs-m" as string]: `${Math.min(30, 150 / n).toFixed(2)}vw` }}>{nome}</h1>
-        <Img i={0} alt={nome} className="retrato" />
+        <h1 className="fat" style={{ fontSize: `${Math.min(30, 120 / n).toFixed(2)}vw`, ["--fs-m" as string]: `${Math.min(38, 150 / n).toFixed(2)}vw` }}>{nomeA}<span className="vao" />{nomeB}</h1>
+        {/* centro reservado: aqui entra depois a tela de site */}
         <div className="base">
           <p>Conversa antes, fotos sem pressa e entrega numa galeria online só sua.</p>
           <Pill>Pedir orçamento</Pill>
