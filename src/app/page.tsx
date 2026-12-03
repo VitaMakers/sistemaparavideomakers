@@ -124,16 +124,7 @@ export default function Home() {
               </div>
             </div>
             <div style={{ flex: "1 1 320px", minWidth: 0, position: "relative", minHeight: 560 }}>
-              <img src="/home/hero.jpg" alt="Noivos abraçados na praia, véu ao vento" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%" }} />
-              <div style={{ position: "absolute", left: 20, bottom: 20, background: "#F5F3EE", borderRadius: 16, padding: "14px 18px", display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ width: 34, height: 34, borderRadius: 99, background: "#22382C", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6 9 17l-5-5" /></svg>
-                </span>
-                <span>
-                  <span style={{ display: "block", fontSize: 13, fontWeight: 600 }}>Seleção concluída</span>
-                  <span style={{ display: "block", fontSize: 12, color: "#5F5A51" }}>Helena &amp; Caio favoritaram 48 fotos</span>
-                </span>
-              </div>
+              <img src="/home/hero.jpg" alt="Ensaio de casamento" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%" }} />
             </div>
           </div>
         </div>
