@@ -171,6 +171,11 @@ export const SITE_CSS = `
 .st .mix .tres3 small{display:block;margin-top:9px;font-size:14px;color:var(--muted)}
 .st .mix .foto{position:relative;overflow:hidden;border-radius:26px;min-height:420px}
 .st .mix .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.st .mix.sem-esq{grid-template-columns:1fr minmax(320px,40vw)}
+.st .mix.sem-esq .meio{padding-left:0}
+.st .mix.sem-dir{grid-template-columns:minmax(240px,24vw) 1fr}
+.st .mix.sem-dir .meio{padding-left:clamp(20px,5vw,90px)}
+.st .mix.sem-dir h1{font-size:clamp(44px,6.6vw,118px)}
 @media (max-width:900px){
   .st .mix{grid-template-columns:minmax(0,1fr);min-height:0;padding:6px 20px 28px}
   .st .mix>*{min-width:0}

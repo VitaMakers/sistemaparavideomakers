@@ -33,7 +33,10 @@ function Pill({ children, light, href = "/entrar" }: { children: React.ReactNode
 }
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ topo?: string }> }) {
-  const misto = (await searchParams).topo === "misto";
+  const topo = (await searchParams).topo ?? "";
+  const misto = topo.startsWith("misto");
+  const semEsq = topo === "misto-sem-esquerda";
+  const semDir = topo === "misto-sem-direita";
   const n = Math.max(MARCA.length, 4);
   const fs = `${Math.min(30, 120 / n).toFixed(2)}vw`;
   const fsM = `${Math.min(38, 150 / n).toFixed(2)}vw`;
@@ -52,8 +55,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
       {/* ===== TOPO ===== */}
       {misto ? (
-        <header className="mix">
-          <div className="ofs">
+        <header className={`mix${semEsq ? " sem-esq" : ""}${semDir ? " sem-dir" : ""}`}>
+          {!semEsq && <div className="ofs">
             {([
               ["fotografos", "foto", "O cliente escolhe as favoritas"],
               ["videomakers", "vídeo", "O filme toca dentro da galeria"],
@@ -65,7 +68,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 <span className="pe">{txt}<i>+</i></span>
               </a>
             ))}
-          </div>
+          </div>}
           <div className="meio">
             <span className="olho">Mais que uma galeria</span>
             <h1>Seu trabalho, entregue <span className="fat">à altura.</span></h1>
@@ -80,7 +83,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               <div><span className="fat">WhatsApp</span><small>aviso direto ao cliente</small></div>
             </div>
           </div>
-          <div className="foto"><img src={img("hero")} alt="" /></div>
+          {!semDir && <div className="foto"><img src={img("hero")} alt="" /></div>}
         </header>
       ) : (
       <header className="hero">
