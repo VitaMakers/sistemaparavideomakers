@@ -189,9 +189,9 @@ export const SITE_CSS = `
 }
 
 /* tela de entrar */
-.st.ent{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(14px,1.6vw,28px);padding:clamp(10px,.9vw,16px)}
+.st.ent{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,1.6vw,28px);padding:clamp(10px,.9vw,16px)}
 .st.ent .lado{display:flex;flex-direction:column;padding:clamp(14px,1.6vw,28px) clamp(10px,3vw,56px)}
-.st.ent .caixa{margin:auto 0;width:100%;max-width:460px;align-self:center;padding:40px 0}
+.st.ent .caixa{margin:auto 0;width:100%;max-width:480px;align-self:center;padding:40px 0}
 .st.ent .olho{font-size:12.5px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
 .st.ent h1{margin:14px 0 0;font-weight:500;font-size:clamp(38px,4.2vw,68px);line-height:1;letter-spacing:-0.055em}
 .st.ent h1 .fat{letter-spacing:-0.03em}

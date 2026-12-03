@@ -104,11 +104,6 @@ export default function EntrarPage() {
         </div>
         <span className="volta"><Link href="/">Voltar para o início</Link></span>
       </section>
-      <aside className="foto">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/home/galeria-entardecer.jpg" alt="" />
-        <p>Seu trabalho, entregue <span className="fat">à altura.</span></p>
-      </aside>
     </main>
   );
 }
