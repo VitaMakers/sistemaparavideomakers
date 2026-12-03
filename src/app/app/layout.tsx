@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 
 const nav = [
   { href: "/app", label: "Projetos", icon: "▦" },
@@ -7,10 +9,27 @@ const nav = [
   { href: "/app/config", label: "Configurações", icon: "⚙" },
 ];
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+async function sair() {
+  "use server";
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/entrar");
+}
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: membros } = await supabase
+    .from("tenant_members")
+    .select("tenants(nome, plano)")
+    .limit(1);
+  const tenant = (membros?.[0]?.tenants ?? null) as { nome: string; plano: string } | null;
+
   return (
     <div className="flex min-h-screen bg-bg">
-      {/* Sidebar */}
       <aside className="hidden w-60 flex-none flex-col border-r border-line bg-panel px-3 py-5 md:flex">
         <div className="flex items-center gap-2.5 px-2">
           <span className="relative block h-7 w-7 rounded-full bg-accent">
@@ -31,14 +50,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto rounded-xl border border-line bg-panel-2 p-3 text-xs text-muted">
-          <div className="font-semibold text-ink">Estúdio Luz</div>
-          <div className="mt-0.5">Plano Pro · 1 TB</div>
+          <div className="font-semibold text-ink">{tenant?.nome ?? "Meu estúdio"}</div>
+          <div className="mt-0.5 capitalize">Plano {tenant?.plano ?? "grátis"}</div>
+          <div className="mt-1 truncate text-faint">{user?.email}</div>
+          <form action={sair}>
+            <button className="mt-2 text-accent hover:underline">Sair</button>
+          </form>
         </div>
       </aside>
 
-      {/* Conteúdo */}
       <div className="flex-1">
-        {/* top bar mobile */}
         <div className="flex items-center gap-2.5 border-b border-line bg-panel px-4 py-3 md:hidden">
           <span className="relative block h-6 w-6 rounded-full bg-accent">
             <span className="absolute inset-[7px] rounded-full bg-panel" />
