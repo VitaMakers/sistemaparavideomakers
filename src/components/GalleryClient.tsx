@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { MockGallery } from "@/lib/mock";
+import type { MockAsset, MockGallery } from "@/lib/mock";
+import Lightbox from "./Lightbox";
 
 function Heart({ filled }: { filled: boolean }) {
   return (
@@ -18,6 +19,7 @@ function Heart({ filled }: { filled: boolean }) {
 
 export default function GalleryClient({ gallery }: { gallery: MockGallery }) {
   const [selected, setSelected] = useState<Set<string>>(new Set(["a1", "a3", "a6"]));
+  const [open, setOpen] = useState<MockAsset | null>(null);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -63,19 +65,25 @@ export default function GalleryClient({ gallery }: { gallery: MockGallery }) {
         {gallery.assets.map((a) => {
           const isSel = selected.has(a.id);
           return (
-            <button
+            <div
               key={a.id}
-              onClick={() => toggle(a.id)}
-              className={`group relative aspect-square overflow-hidden rounded-lg outline-none transition ${
+              onClick={() => setOpen(a)}
+              className={`group relative aspect-square cursor-pointer overflow-hidden rounded-lg transition ${
                 isSel ? "ring-2 ring-accent" : "ring-0"
               }`}
               style={{ background: a.grad }}
-              aria-pressed={isSel}
-              aria-label={`Foto ${a.codigo}${isSel ? " (selecionada)" : ""}`}
             >
-              <span className="absolute right-1.5 top-1.5 drop-shadow">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggle(a.id);
+                }}
+                className="absolute right-1.5 top-1.5 drop-shadow"
+                aria-label={`Favoritar foto ${a.codigo}`}
+                aria-pressed={isSel}
+              >
                 <Heart filled={isSel} />
-              </span>
+              </button>
               {a.tipo === "video" && (
                 <span className="absolute left-1.5 top-1.5 rounded bg-black/45 px-1 py-0.5 text-[0.55rem] font-medium text-white">
                   ▶ vídeo
@@ -84,15 +92,21 @@ export default function GalleryClient({ gallery }: { gallery: MockGallery }) {
               <span className="absolute bottom-1.5 left-1.5 rounded bg-black/40 px-1.5 py-0.5 text-[0.55rem] font-medium text-white/90">
                 {a.codigo}
               </span>
-            </button>
+            </div>
           );
         })}
       </div>
 
-      {/* Rodapé */}
       <footer className="mx-auto max-w-5xl px-4 pb-10 pt-2 text-center text-xs text-faint">
         Protegido por senha · imagens de exemplo
       </footer>
+
+      <Lightbox
+        asset={open}
+        selected={open ? selected.has(open.id) : false}
+        onToggle={() => open && toggle(open.id)}
+        onClose={() => setOpen(null)}
+      />
     </div>
   );
 }

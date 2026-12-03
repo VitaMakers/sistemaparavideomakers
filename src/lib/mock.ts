@@ -35,6 +35,26 @@ const grads = [
   "linear-gradient(135deg,#86b0a5,#bddaccf)".replace("ccf", "cf"),
 ];
 
+export type MockProject = {
+  id: string;
+  titulo: string;
+  tipo: "foto" | "video" | "story";
+  cliente: string;
+  qtd: number;
+  data: string;
+  capaGrad: string;
+  publicada: boolean;
+};
+
+export const mockProjects: MockProject[] = [
+  { id: "marina-e-teo", titulo: "Casamento Marina & Téo", tipo: "foto", cliente: "Marina Alves", qtd: 332, data: "25 nov 2026", capaGrad: "linear-gradient(135deg,#8aa0b6,#c3d1dd)", publicada: true },
+  { id: "aniv-helena", titulo: "Aniversário Helena 1 ano", tipo: "foto", cliente: "Família Costa", qtd: 148, data: "18 nov 2026", capaGrad: "linear-gradient(135deg,#d6a07e,#eccab0)", publicada: true },
+  { id: "reel-cafe", titulo: "Reels · Café Alto", tipo: "story", cliente: "Café Alto", qtd: 24, data: "12 nov 2026", capaGrad: "linear-gradient(135deg,#8fb3a9,#c6ddd5)", publicada: false },
+  { id: "filme-joao-lia", titulo: "Filme Casamento João & Lia", tipo: "video", cliente: "João Mendes", qtd: 8, data: "02 nov 2026", capaGrad: "linear-gradient(135deg,#a79bc0,#d3cae2)", publicada: true },
+  { id: "corp-vita", titulo: "Institucional VitaMakers", tipo: "video", cliente: "VitaMakers", qtd: 15, data: "28 out 2026", capaGrad: "linear-gradient(135deg,#c2b184,#e4d8b8)", publicada: false },
+  { id: "ensaio-bruna", titulo: "Ensaio Bruna", tipo: "foto", cliente: "Bruna Dias", qtd: 96, data: "20 out 2026", capaGrad: "linear-gradient(135deg,#cf9183,#ecc3ba)", publicada: true },
+];
+
 export const mockGallery: MockGallery = {
   slug: "marina-e-teo",
   titulo: "Casamento Marina & Téo",
