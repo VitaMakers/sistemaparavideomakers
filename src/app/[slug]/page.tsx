@@ -130,14 +130,22 @@ const CSS = `
   .st nav .links{display:none}
   .st .hero{height:auto;min-height:0;padding:10px 20px 24px;display:flex;flex-direction:column}
   .st .hero .lead,.st .hero .base,.st .flut,.st .hero h1,.st .hero .retrato{position:static;transform:none}
-  .st .hero h1{margin:26px -20px -9vw;font-size:var(--fs-m)!important}
-  .st .hero .retrato{height:auto;width:72%;margin:0 auto;position:relative;z-index:2}
+  .st .hero h1{margin:26px -20px -9vw;font-size:var(--fs-m)!important;overflow:hidden}
+  .st .hero .retrato{height:auto;width:72%;margin:0 auto;position:relative;left:auto;bottom:auto;z-index:2}
+  .st nav{padding:18px 20px}
+  .st nav>.fat{font-size:24px!important;white-space:nowrap}
+  .st nav .pill{font-size:13px;padding:5px 5px 5px 16px;gap:10px}.st nav .pill i{width:30px;height:30px}
+  .st .flut{gap:12px;padding:14px 12px}.st .flut img{width:78px;height:78px}.st .flut>div{min-width:0}
+  .st .flut strong{font-size:17px}.st .flut .tags span{font-size:11.5px;padding:3px 9px;white-space:nowrap}
+  .st .mais{width:40px;height:40px}
+  .st .b3 q{font-size:14px}.st .b3 small{margin-top:8px}
+  .st .serv .card{height:300px}
   .st .hero .base{margin-top:26px;max-width:none}
   .st .flut{width:auto;min-width:0;margin-top:26px}
   .st .tres{grid-template-columns:1fr;gap:22px}
-  .st .bento{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:240px}
+  .st .bento{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:260px}
   .st .b1{grid-column:span 2;grid-row:span 2}.st .b2,.st .b5{grid-column:span 2}.st .b3,.st .b4{grid-column:span 1}
-  .st .serv{grid-template-columns:1fr 1fr;height:auto;grid-auto-rows:300px}
+  .st .serv{grid-template-columns:1fr 1fr;height:auto}
   .st .serv .g,.st .lista{grid-column:span 2}
   .st .lista{grid-row:auto}
   .st .lista .pe{flex-wrap:wrap;margin-top:18px}
@@ -194,7 +202,7 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
       {/* ===== HERO: nome gigante atrás, foto no centro por cima ===== */}
       <header className="hero">
         <p className="lead">Fotografia e filme para ensaios, casamentos e eventos.</p>
-        <h1 className="fat" style={{ fontSize: fs, ["--fs-m" as string]: `${Math.min(30, 175 / n).toFixed(2)}vw` }}>{nome}</h1>
+        <h1 className="fat" style={{ fontSize: fs, ["--fs-m" as string]: `${Math.min(30, 150 / n).toFixed(2)}vw` }}>{nome}</h1>
         <Img i={0} alt={nome} className="retrato" />
         <div className="base">
           <p>Conversa antes, fotos sem pressa e entrega numa galeria online só sua.</p>
