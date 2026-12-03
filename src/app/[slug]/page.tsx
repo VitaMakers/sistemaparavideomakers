@@ -43,7 +43,7 @@ const CSS = `
 .st .hero{position:relative;height:min(calc(100vh - 96px),58vw);min-height:560px;margin-top:-6px}
 .st .hero .lead{position:absolute;z-index:4;top:clamp(8px,2.2vw,44px);left:clamp(20px,3.2vw,56px);max-width:420px;font-weight:500;font-size:clamp(20px,1.95vw,31px);line-height:1.18;letter-spacing:-0.035em;margin:0}
 .st .hero h1{position:absolute;z-index:1;left:0;right:0;top:47%;transform:translateY(-50%);margin:0;text-align:center;line-height:.8;white-space:nowrap;letter-spacing:-0.035em}
-.st .hero h1 .vao{display:inline-block;width:.52em}
+.st .vao{display:inline-block;width:.52em}
 .st .hero .retrato{position:absolute;z-index:2;left:50%;bottom:0;transform:translateX(-50%);height:76%;aspect-ratio:3/4;object-fit:cover;border-radius:999px 999px 0 0}
 .st .hero .base{position:absolute;z-index:4;left:clamp(20px,3.2vw,56px);bottom:clamp(20px,2.6vw,44px);max-width:360px}
 .st .hero .base p{margin:0 0 22px;font-size:clamp(15px,1.15vw,18px);line-height:1.6;color:var(--muted)}
@@ -70,8 +70,8 @@ const CSS = `
 .st .tres span{display:block;margin-top:8px;font-size:clamp(13px,1vw,15.5px);line-height:1.55;color:var(--muted)}
 
 /* bento */
-.st .bento{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(2,clamp(240px,23vw,400px));gap:clamp(12px,1.15vw,20px)}
-.st .b1{grid-column:span 4;grid-row:span 2}.st .b2{grid-column:span 5}.st .b3{grid-column:span 3}.st .b4{grid-column:span 3}.st .b5{grid-column:span 5}
+.st .bento{display:grid;grid-template-columns:456fr 337fr 219fr 337fr;grid-template-rows:repeat(2,clamp(240px,23.4vw,410px));gap:clamp(12px,1.15vw,20px)}
+.st .b1{grid-column:1;grid-row:1 / span 2}.st .b2{grid-column:2 / span 2}.st .b3{grid-column:4}.st .b4{grid-column:2}.st .b5{grid-column:3 / span 2}
 .st .tag{position:absolute;z-index:2;top:20px;left:20px;background:rgba(250,246,240,.88);border-radius:99px;padding:6px 14px;font-size:13px}
 .st .b1 .txt strong{display:block;font-weight:500;font-size:clamp(20px,1.6vw,27px);letter-spacing:-0.03em}
 .st .b1 .rodape{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px;font-size:14.5px;color:#4a4038}
@@ -87,8 +87,10 @@ const CSS = `
 .st .serv .card.g .rot{font-size:clamp(40px,3.9vw,66px);bottom:clamp(50px,3.9vw,66px)}
 .st .serv .card small{position:absolute;left:clamp(16px,1.4vw,24px);bottom:24px;font-size:14px;color:#4a4038}
 .st .lista{background:var(--panel);border-radius:26px;padding:clamp(14px,1.4vw,24px) clamp(18px,1.8vw,30px);display:flex;flex-direction:column}
-.st .lista .li{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:clamp(14px,1.55vw,26px) 0;border-bottom:1px solid var(--line);font-size:clamp(16px,1.3vw,21px);font-weight:500;letter-spacing:-0.025em}
+.st .lista .li{display:grid;grid-template-columns:1fr auto 108px;align-items:baseline;gap:14px;padding:clamp(14px,1.55vw,26px) 0;border-bottom:1px solid var(--line);font-size:clamp(16px,1.3vw,21px);font-weight:500;letter-spacing:-0.025em}
 .st .lista .li:last-of-type{border-bottom:0}
+.st .lista .li b{font-weight:500}
+.st .lista .li em{font-style:normal;font-size:clamp(13px,1vw,16px);font-weight:500;letter-spacing:0;text-align:right}
 .st .lista .li span{font-size:clamp(13px,1vw,16px);font-weight:400;color:var(--muted);letter-spacing:0;text-align:right}
 .st .lista .pe{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px}
 .st .lista .pe p{margin:0;max-width:280px;font-size:13.5px;line-height:1.55;color:var(--muted)}
@@ -104,7 +106,7 @@ const CSS = `
 
 /* carrossel */
 .st .lugar{padding-top:clamp(80px,11vw,190px);padding-bottom:clamp(70px,9vw,150px)}
-.st .trilho{display:flex;gap:clamp(12px,1.15vw,20px);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * clamp(20px,8.5vw,150px));padding:0 clamp(20px,8.5vw,150px);margin-left:calc(-1 * clamp(20px,8.5vw,150px) - 0px)}
+.st .trilho{display:flex;gap:clamp(12px,1.15vw,20px);overflow-x:auto;scrollbar-width:none}
 .st .trilho::-webkit-scrollbar{display:none}
 .st .trilho figure{margin:0;flex:none}
 .st .trilho img{display:block;height:clamp(300px,29vw,500px);border-radius:26px;object-fit:cover}
@@ -113,7 +115,7 @@ const CSS = `
 /* contato */
 .st .fim{position:relative;padding:0 clamp(6px,.6vw,10px) clamp(6px,.6vw,10px)}
 .st .fim .giga{text-align:center;white-space:nowrap;line-height:.8;margin:0;letter-spacing:-0.035em}
-.st .fim .faixa{position:relative;background:var(--terra);border-radius:30px;margin-top:-2vw;padding:clamp(180px,21vw,370px) clamp(14px,7.5vw,135px) clamp(26px,2.6vw,44px)}
+.st .fim .faixa{position:relative;background:var(--terra);border-radius:30px;margin-top:3vw;padding:clamp(180px,21vw,370px) clamp(14px,7.5vw,135px) clamp(26px,2.6vw,44px)}
 .st .fim .pessoa{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(100% - clamp(180px,21vw,370px));height:clamp(300px,34vw,600px);aspect-ratio:4/5;object-fit:cover;border-radius:999px 999px 0 0}
 .st .cartao{position:relative;z-index:3;background:var(--bg);border-radius:26px;padding:clamp(26px,3.3vw,58px);display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(24px,5vw,90px);align-items:center;box-shadow:0 30px 60px -30px rgba(50,25,10,.45)}
 .st .cartao h2{margin:0;font-weight:500;font-size:clamp(36px,4.3vw,72px);line-height:1;letter-spacing:-0.055em}
@@ -131,8 +133,9 @@ const CSS = `
   .st nav .links{display:none}
   .st .hero{height:auto;min-height:0;padding:10px 20px 24px;display:flex;flex-direction:column}
   .st .hero .lead,.st .hero .base,.st .flut,.st .hero h1,.st .hero .retrato{position:static;transform:none}
-  .st .hero h1{margin:26px -20px -9vw;font-size:var(--fs-m)!important;overflow:hidden}
+  .st .hero h1{margin:30px -20px 4vw;line-height:1;font-size:var(--fs-m)!important;overflow:hidden}
   .st .hero h1 .vao{display:none}
+  .st .fim .giga{font-size:var(--fs-m)!important}.st .fim .giga .vao{display:none}
   .st .hero .retrato{height:auto;width:72%;margin:0 auto;position:relative;left:auto;bottom:auto;z-index:2}
   .st nav{padding:18px 20px}
   .st nav>.fat{font-size:24px!important;white-space:nowrap}
@@ -146,6 +149,7 @@ const CSS = `
   .st .flut{width:auto;min-width:0;margin-top:26px}
   .st .tres{grid-template-columns:1fr;gap:22px}
   .st .bento{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:260px}
+  .st .b1,.st .b2,.st .b3,.st .b4,.st .b5{grid-column:auto;grid-row:auto}
   .st .b1{grid-column:span 2;grid-row:span 2}.st .b2,.st .b5{grid-column:span 2}.st .b3,.st .b4{grid-column:span 1}
   .st .serv{grid-template-columns:1fr 1fr;height:auto}
   .st .serv .g,.st .lista{grid-column:span 2}
@@ -183,7 +187,8 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
 
   // o nome ocupa a largura da tela, seja curto ou longo
   const n = Math.max(nome.length, 4);
-  const fs = `${Math.min(34, 150 / n).toFixed(2)}vw`;
+  const fs = `${Math.min(30, 120 / n).toFixed(2)}vw`;
+  const fsM = `${Math.min(38, 150 / n).toFixed(2)}vw`;
   // o nome abre no meio: o vão central é onde entra a imagem do topo
   const corte = nome.includes(" ") ? nome.indexOf(" ") : Math.ceil(nome.length / 2);
   const nomeA = nome.slice(0, corte);
@@ -209,7 +214,7 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
       {/* ===== HERO: nome gigante atrás, foto no centro por cima ===== */}
       <header className="hero">
         <p className="lead">Fotografia e filme para ensaios, casamentos e eventos.</p>
-        <h1 className="fat" style={{ fontSize: `${Math.min(30, 120 / n).toFixed(2)}vw`, ["--fs-m" as string]: `${Math.min(38, 150 / n).toFixed(2)}vw` }}>{nomeA}<span className="vao" />{nomeB}</h1>
+        <h1 className="fat" style={{ fontSize: fs, ["--fs-m" as string]: fsM }}>{nomeA}<span className="vao" />{nomeB}</h1>
         {/* centro reservado: aqui entra depois a tela de site */}
         <div className="base">
           <p>Conversa antes, fotos sem pressa e entrega numa galeria online só sua.</p>
@@ -233,7 +238,7 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
 
       {/* ===== MANIFESTO ===== */}
       <section className="mani">
-        <div className="agua fat" aria-hidden>{palavra}</div>
+        <div className="agua fat" style={{ fontSize: `${Math.min(34, 150 / Math.max(palavra.length, 4)).toFixed(2)}vw` }} aria-hidden>{palavra}</div>
         <h2>
           Cada história tem um jeito. A gente começa <Img i={2} /> ouvindo a sua, fotografa <Img i={3} /> sem pressa e entrega para você <Img i={4} /> <span className="fat">guardar para sempre.</span>
         </h2>
@@ -256,7 +261,7 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
             <div className="txt">
               <strong>Ensaio completo</strong>
               <p>Direção leve, luz natural e tempo para você ficar à vontade na frente da câmera.</p>
-              <div className="rodape"><span>Entrega em galeria online</span><a href="#contato" className="pill">Pedir <i>+</i></a></div>
+              <div className="rodape"><span>◷ sem pressa&nbsp;&nbsp;&nbsp;◇ galeria online</span><a href="#contato" className="pill">Pedir <i>+</i></a></div>
             </div>
           </div>
           <div className="card b2">
@@ -289,8 +294,8 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
           <div className="card"><Img i={5} /><div className="fade" /><span className="fat rot">festas</span></div>
           <div className="card"><Img i={6} /><div className="fade" /><span className="fat rot">filmes</span></div>
           <div className="lista">
-            {SERVICOS.map(([a, b]) => <div className="li" key={a}>{a}<span>{b}</span></div>)}
-            <div className="pe"><p>Valores sob consulta. A proposta fechada sai depois da conversa.</p><Pill>Pedir orçamento</Pill></div>
+            {SERVICOS.map(([a, b]) => <div className="li" key={a}><b>{a}</b><span>{b}</span><em>sob consulta</em></div>)}
+            <div className="pe"><p>O valor fechado sai na proposta, depois da conversa e antes de qualquer compromisso.</p><Pill>Pedir orçamento</Pill></div>
           </div>
         </div>
       </section>
@@ -315,7 +320,8 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
         <div className="trilho">
           {fotos.slice(0, 10).map((x, i) => (
             <figure key={x.id}>
-              <img src={u(x.chave_original)} alt="" style={{ width: i % 2 ? "clamp(420px,44vw,760px)" : "clamp(260px,23vw,400px)" }} />
+              <img src={u(x.chave_original)} alt="" style={{ width: ["clamp(90px,7.8vw,132px)", "clamp(260px,23.4vw,400px)", "clamp(420px,44vw,752px)"][i % 3] }} />
+              {i % 3 !== 0 && <figcaption>{["", "Luz natural", "Sem pose forçada"][i % 3]}</figcaption>}
             </figure>
           ))}
         </div>
@@ -323,14 +329,14 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
 
       {/* ===== CONTATO + RODAPÉ ===== */}
       <section id="contato" className="fim">
-        <p className="giga fat" style={{ fontSize: fs }} aria-hidden>{nome}</p>
+        <p className="giga fat" style={{ fontSize: fs, ["--fs-m" as string]: fsM }} aria-hidden>{nomeA}<span className="vao" />{nomeB}</p>
         <div className="faixa">
           <Img i={8} className="pessoa" />
           <div className="cartao">
             <div>
               <h2>Sua história, <span className="fat">em fotos.</span></h2>
               <p className="sub">Mande a data e o lugar. Você recebe uma proposta por escrito e sem compromisso.</p>
-              <div className="acao"><Pill>Chamar no WhatsApp</Pill></div>
+              <div className="acao"><Pill>Chamar no WhatsApp</Pill><span>Resposta pelo WhatsApp.</span></div>
             </div>
             <div className="dados">
               <div><span>Atende</span>Ensaios, casamentos e eventos</div>
