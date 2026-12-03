@@ -142,21 +142,24 @@ export default function UploadArea({
           setOver(false);
           aoSelecionar(e.dataTransfer.files);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
-          over ? "border-accent bg-accent-soft" : "border-line bg-panel-2 hover:border-accent"
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-14 text-center transition ${
+          over ? "border-ink bg-accent-soft" : "border-faint bg-panel-2 hover:border-ink"
         }`}
       >
-        <div className="font-head text-lg font-semibold">Arraste fotos e vídeos aqui</div>
-        <p className="mt-1 max-w-sm text-sm text-muted">
-          Upload em massa, direto para o armazenamento. JPG, PNG, MP4 e MOV.
+        <div className="font-head text-2xl md:text-3xl">
+          Arraste fotos e vídeos <span className="fat">aqui.</span>
+        </div>
+        <p className="mt-3 max-w-sm text-muted">
+          Vários arquivos de uma vez. JPG, PNG, MP4 e MOV.
         </p>
-        <span className="mt-4 rounded-xl border border-line bg-panel px-4 py-2 text-sm font-medium">
+        <span className="pilula mt-6">
           {enviando ? `Enviando ${pendentes}…` : "Escolher arquivos"}
+          <i>+</i>
         </span>
       </div>
 
       {itens.length > 0 && (
-        <div className="flex flex-col divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+        <div className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
           {itens.slice(0, 8).map((x) => (
             <div key={x.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
               <span className="min-w-0 flex-1 truncate">{x.nome}</span>
@@ -170,7 +173,7 @@ export default function UploadArea({
                 }
               >
                 {x.status === "pronto"
-                  ? "✓ pronto"
+                  ? "pronto"
                   : x.status === "enviando"
                     ? "enviando…"
                     : x.status === "erro"

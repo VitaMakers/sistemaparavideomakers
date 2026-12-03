@@ -20,9 +20,10 @@ export default {
         "accent-soft": "var(--accent-soft)",
         warm: "var(--warm)",
       },
+      borderRadius: { xl: "16px", "2xl": "24px" },
       fontFamily: {
-        head: ["var(--font-head)", "Georgia", "serif"],
-        body: ["var(--font-body)", "ui-sans-serif", "system-ui", "sans-serif"],
+        head: ["var(--font-site)", "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ["var(--font-site)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
     },
   },
