@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bodoni_Moda, Hanken_Grotesk } from "next/font/google";
+import { Bodoni_Moda, Hanken_Grotesk, Fraunces } from "next/font/google";
 import "./globals.css";
 
 const bodoni = Bodoni_Moda({
@@ -14,6 +14,15 @@ const hanken = Hanken_Grotesk({
   display: "swap",
 });
 
+// Serifa encorpada e editorial (estilo "Tona") — usada no site público.
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+  axes: ["opsz", "SOFT", "WONK"],
+  style: ["normal", "italic"],
+});
+
 export const metadata: Metadata = {
   title: "Luma — entrega de mídia para criadores",
   description:
@@ -25,7 +34,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${bodoni.variable} ${hanken.variable} font-body antialiased`}>
+      <body className={`${bodoni.variable} ${hanken.variable} ${fraunces.variable} font-body antialiased`}>
         {children}
       </body>
     </html>
