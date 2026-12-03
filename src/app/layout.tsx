@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bodoni_Moda, Hanken_Grotesk, Fraunces } from "next/font/google";
+import { Bodoni_Moda, Hanken_Grotesk, Fraunces, DM_Sans } from "next/font/google";
 import "./globals.css";
 
 const bodoni = Bodoni_Moda({
@@ -23,6 +23,9 @@ const fraunces = Fraunces({
   style: ["normal", "italic"],
 });
 
+// Sem serifa geométrica do site público.
+const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-site", display: "swap" });
+
 export const metadata: Metadata = {
   title: "Luma — entrega de mídia para criadores",
   description:
@@ -34,7 +37,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${bodoni.variable} ${hanken.variable} ${fraunces.variable} font-body antialiased`}>
+      <body className={`${bodoni.variable} ${hanken.variable} ${fraunces.variable} ${dmSans.variable} font-body antialiased`}>
         {children}
       </body>
     </html>
