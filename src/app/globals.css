@@ -2,20 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Identidade Luma — conceito atelier claro, acento cobalto ---- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f7f7f4;
+  --panel: #ffffff;
+  --panel-2: #fbfbf9;
+  --line: #e7e6e0;
+  --ink: #17191c;
+  --muted: #5e615f;
+  --faint: #9a9b95;
+  --accent: #2b4be0;
+  --accent-soft: #e8ecfd;
+  --warm: #c9603c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root[data-theme="dark"] {
+  --bg: #131417;
+  --panel: #1c1e22;
+  --panel-2: #23252a;
+  --line: #2e3136;
+  --ink: #f1f1ee;
+  --muted: #a6a8a4;
+  --faint: #6e716d;
+  --accent: #7e97ff;
+  --accent-soft: #1c2340;
+  --warm: #e0906e;
+  color-scheme: dark;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
 }
+
+/* Utilitário: esconder scrollbar em trilhas horizontais */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

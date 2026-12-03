@@ -1,101 +1,72 @@
-import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <main className="min-h-screen bg-bg">
+      <div className="mx-auto max-w-5xl px-5">
+        {/* Topo */}
+        <nav className="flex items-center gap-2.5 pt-7">
+          <span className="relative block h-7 w-7 rounded-full bg-accent">
+            <span className="absolute inset-[8px] rounded-full bg-bg" />
+          </span>
+          <span className="font-head text-xl font-semibold tracking-tight">Luma</span>
+          <div className="flex-1" />
+          <Link
+            href="/g/marina-e-teo"
+            className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-muted transition hover:text-ink"
+          >
+            Ver galeria demo
+          </Link>
+        </nav>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        {/* Hero */}
+        <section className="pb-10 pt-20 sm:pt-28">
+          <div className="text-[0.72rem] font-semibold uppercase tracking-[0.2em] text-accent">
+            Foto · Vídeo · Story 9:16
+          </div>
+          <h1 className="mt-4 max-w-3xl font-head text-4xl font-normal leading-[1.08] tracking-tight sm:text-6xl">
+            A luz que <span className="italic text-accent">entrega</span> o seu trabalho.
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-muted">
+            Galerias de cliente, site e venda de fotos e vídeos — num lugar só. Feito para
+            fotógrafos, videomakers e storymakers no Brasil, com Pix e WhatsApp.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/g/marina-e-teo"
+              className="rounded-xl bg-accent px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              Ver uma galeria de exemplo
+            </Link>
+            <span className="rounded-xl border border-line bg-panel px-5 py-3 text-sm text-muted">
+              Em construção — v0.1
+            </span>
+          </div>
+        </section>
+
+        {/* Três módulos */}
+        <section className="grid gap-4 pb-24 sm:grid-cols-3">
+          {[
+            {
+              t: "Galerias de cliente",
+              d: "Upload em massa, link com senha, seleção, comentários e download. Marca d'água automática.",
+            },
+            {
+              t: "Loja & Pix",
+              d: "Venda de fotos e vídeos digitais. Ao pagar no Pix, o original cai sem marca d'água.",
+            },
+            {
+              t: "Site & portfólio",
+              d: "Seu portfólio com domínio próprio, para o cliente te achar e contratar.",
+            },
+          ].map((c) => (
+            <div key={c.t} className="rounded-2xl border border-line bg-panel p-5">
+              <h3 className="font-head text-lg font-semibold">{c.t}</h3>
+              <p className="mt-2 text-sm text-muted">{c.d}</p>
+            </div>
+          ))}
+        </section>
+      </div>
+    </main>
   );
 }
