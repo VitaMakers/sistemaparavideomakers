@@ -1,193 +1,187 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { SITE_CSS } from "@/lib/siteCss";
 
-const TRES = [
-  {
-    img: "/home/fotografos.jpg",
-    titulo: "Fotógrafos",
-    sub: "Seleção · entrega · venda",
-    tag: "Galerias",
-    pe: "O cliente escolhe as favoritas",
-    alt: "Fotógrafo com a câmera",
-    href: "#fotografos",
-  },
-  {
-    img: "/home/videomakers.jpg",
-    titulo: "Videomakers",
-    sub: "Filmes · teasers · prévias",
-    tag: "Vídeo",
-    pe: "O filme toca dentro da galeria",
-    alt: "Projetor de cinema",
-    href: "#videomakers",
-  },
-  {
-    img: "/home/storymakers.jpg",
-    titulo: "Storymakers",
-    sub: "Stories · reels · no mesmo dia",
-    tag: "Stories",
-    pe: "Entrega antes de a festa acabar",
-    alt: "Noivos sob chuva de pétalas",
-    href: "#storymakers",
-  },
+// Nome exibido em letras gigantes. Trocar aqui muda o site inteiro.
+const MARCA = "Tona";
+
+const RECURSOS: [string, string][] = [
+  ["Galeria de cliente", "fotos e vídeos no mesmo link"],
+  ["Seleção de favoritas", "feita pelo cliente"],
+  ["Download", "liberado por você"],
+  ["Site do estúdio", "com o seu nome"],
+  ["Venda de fotos", "pagamento por Pix"],
+  ["Aviso ao cliente", "pelo WhatsApp"],
 ];
 
-const MODULOS = [
-  { n: "i.", t: "Galerias", d: "Foto e vídeo lado a lado, favoritos, pastas, senha, marca d'água e prazo de expiração com lembrete.", id: "galerias" },
-  { n: "ii.", t: "Site", d: "Portfólio com páginas prontas em três estilos. Troque o estilo quando quiser, o conteúdo fica.", id: "site" },
-  { n: "iii.", t: "Loja com Pix", d: "O cliente paga no Pix e o download sem marca d'água é liberado na hora. Sem esperar compensação.", id: "loja" },
-  { n: "iv.", t: "Agenda e contratos", d: "Clientes, datas e contrato com assinatura digital no mesmo lugar onde a galeria vai nascer.", id: "agenda" },
+const TRILHO: [string, string, number][] = [
+  ["galeria-aliancas", "", 0],
+  ["galeria-casal", "Casamento", 1],
+  ["galeria-entardecer", "Ensaio ao ar livre", 2],
+  ["oficio-story", "", 0],
+  ["oficio-foto", "Bastidores", 1],
+  ["galeria-arco", "Cerimônia", 2],
+  ["oficio-video", "", 0],
+  ["hero", "Praia", 2],
 ];
+const LARG = ["clamp(90px,7.8vw,132px)", "clamp(260px,23.4vw,400px)", "clamp(420px,44vw,752px)"];
 
-const OFICIOS = [
-  { id: "fotografos", img: "/home/oficio-foto.jpg", t: "Para quem fotografa", d: "Prova de fotos com favoritos, venda de fotos extras, busca por rosto para o convidado achar as próprias fotos.", alt: "Retrato em preto e branco", pos: "50% 20%" },
-  { id: "videomakers", img: "/home/oficio-video.jpg", t: "Para quem filma", d: "Filme, teaser e cortes na mesma entrega. O vídeo toca na galeria e o arquivo original fica a um clique.", alt: "Claquete em set de filmagem", pos: "50% 50%" },
-  { id: "storymakers", img: "/home/oficio-story.jpg", t: "Para quem conta em stories", d: "Vídeos verticais em destaque, link pronto para enviar no WhatsApp e entrega no mesmo dia do evento.", alt: "Mãos dadas", pos: "50% 50%" },
-];
+const img = (n: string) => `/home/${n}.jpg`;
 
-const serif = "var(--font-head), 'Bodoni Moda', serif";
+function Pill({ children, light, href = "/entrar" }: { children: React.ReactNode; light?: boolean; href?: string }) {
+  return <Link href={href} className={`pill${light ? " light" : ""}`}>{children}<i>↗</i></Link>;
+}
 
-export default function Home() {
+export default function Inicio() {
+  const n = Math.max(MARCA.length, 4);
+  const fs = `${Math.min(30, 120 / n).toFixed(2)}vw`;
+  const fsM = `${Math.min(38, 150 / n).toFixed(2)}vw`;
+
   return (
-    <main style={{ background: "#ECE8DF", color: "#171512", padding: 20, display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* ===== HERO ===== */}
-      <section style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "stretch" }}>
-        {/* Três cards */}
-        <div style={{ flex: "1 1 300px", maxWidth: 380, display: "flex", flexDirection: "column", gap: 20, minWidth: 0 }}>
-          {TRES.map((c) => (
-            <a key={c.titulo} href={c.href} style={{ position: "relative", display: "block", flex: "1 1 0", minHeight: 236, borderRadius: 26, overflow: "hidden", color: "#fff" }}>
-              <img src={c.img} alt={c.alt} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-              <span style={{ position: "absolute", inset: 0, background: "rgba(18,16,12,0.46)" }} />
-              <span style={{ position: "relative", padding: 22, height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 236 }}>
-                <span style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-                  <span>
-                    <span style={{ display: "block", fontFamily: serif, fontSize: 34, lineHeight: 1.02 }}>{c.titulo}</span>
-                    <span style={{ display: "block", marginTop: 8, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#F1EDE4" }}>{c.sub}</span>
-                  </span>
-                  <span style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", background: "#171512", color: "#fff", padding: "6px 11px", borderRadius: 99 }}>{c.tag}</span>
-                </span>
-                <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 13 }}>{c.pe}</span>
-                  <span style={{ width: 40, height: 40, borderRadius: 99, background: "#F5F3EE", color: "#171512", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>+</span>
-                </span>
-              </span>
-            </a>
-          ))}
-        </div>
+    <main className="st">
+      <style dangerouslySetInnerHTML={{ __html: SITE_CSS }} />
 
-        {/* Painel claro com nav + hero */}
-        <div style={{ flex: "999 1 620px", minWidth: 0, background: "#F5F3EE", borderRadius: 26, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-          <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "22px 32px" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ width: 30, height: 30, borderRadius: 99, border: "1px solid #171512", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: serif, fontStyle: "italic", fontSize: 17 }}>L</span>
-              <span style={{ fontSize: 12, letterSpacing: "0.28em", textTransform: "uppercase", fontWeight: 600 }}>Luma</span>
-            </span>
-            <span style={{ display: "flex", flexWrap: "wrap", gap: 26, fontSize: 13 }}>
-              <a href="#galerias" style={{ borderBottom: "1px solid #171512", paddingBottom: 3 }}>Início</a>
-              <a href="#galerias">Galerias</a>
-              <a href="#site">Site</a>
-              <a href="#loja">Loja</a>
-              <a href="#agenda">Agenda</a>
-              <a href="#planos">Planos</a>
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <Link href="/entrar" style={{ fontSize: 13 }}>Entrar</Link>
-              <Link href="/entrar" style={{ background: "#171512", color: "#fff", fontSize: 13, fontWeight: 500, padding: "12px 20px", borderRadius: 99 }}>Criar meu estúdio →</Link>
-            </span>
-          </nav>
+      <nav>
+        <a href="#" className="fat" style={{ fontSize: 34, lineHeight: 1 }}>{MARCA}</a>
+        <span className="links">
+          <a href="#entrega">Entrega</a><a href="#recursos">Recursos</a><a href="#galerias">Galerias</a><a href="#comecar">Começar</a>
+        </span>
+        <Pill>Criar minha conta</Pill>
+      </nav>
 
-          <div style={{ display: "flex", flexWrap: "wrap", flex: "1 1 auto", alignItems: "stretch" }}>
-            <div style={{ flex: "1 1 420px", minWidth: 0, padding: "36px 32px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 26, justifyContent: "center" }}>
-              <div style={{ fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", color: "#5F5A51" }}>Mais que uma galeria</div>
-              <h1 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: "clamp(44px, 7.5vw, 78px)", lineHeight: 0.98, letterSpacing: "-0.01em", textTransform: "uppercase" }}>
-                Seu trabalho, entregue <span style={{ fontStyle: "italic", textTransform: "none" }}>à altura</span>
-              </h1>
-              <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: "#4A463F", maxWidth: 460 }}>
-                Galerias de fotos e vídeos, site e loja com Pix para fotógrafos, videomakers e storymakers. Tudo em um só lugar, com a sua marca.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 26, fontSize: 14, borderBottom: "1px solid #D9D3C6" }}>
-                <a href="#galerias" style={{ paddingBottom: 12, borderBottom: "2px solid #171512", fontWeight: 600 }}>Galerias</a>
-                <a href="#site" style={{ paddingBottom: 12, color: "#5F5A51" }}>Site</a>
-                <a href="#loja" style={{ paddingBottom: 12, color: "#5F5A51" }}>Loja</a>
-                <a href="#agenda" style={{ paddingBottom: 12, color: "#5F5A51" }}>Agenda</a>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, background: "#fff", border: "1px solid #D9D3C6", borderRadius: 99, padding: "6px 6px 6px 22px", maxWidth: 520 }}>
-                <input type="text" placeholder="Nome do seu estúdio" aria-label="Nome do seu estúdio" style={{ flex: "1 1 160px", minWidth: 0, border: 0, outline: 0, background: "transparent", fontFamily: "inherit", fontSize: 15, color: "#171512", height: 44 }} />
-                <Link href="/entrar" style={{ background: "#22382C", color: "#fff", fontSize: 14, fontWeight: 500, padding: "14px 22px", borderRadius: 99 }}>Começar teste →</Link>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "28px 40px", paddingTop: 6 }}>
-                {[["Pix", "pagamento na hora"], ["Foto + vídeo", "na mesma galeria"], ["WhatsApp", "aviso direto ao cliente"]].map(([a, b]) => (
-                  <div key={a}>
-                    <div style={{ fontFamily: serif, fontSize: 30 }}>{a}</div>
-                    <div style={{ fontSize: 12, color: "#5F5A51", marginTop: 2 }}>{b}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div style={{ flex: "1 1 320px", minWidth: 0, position: "relative", minHeight: 560 }}>
-              <img src="/home/hero.jpg" alt="Ensaio de casamento" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 35%" }} />
+      {/* ===== TOPO ===== */}
+      <header className="mix sem-esq">
+          <div className="meio">
+            <span className="olho">Mais que uma galeria</span>
+            <h1>Seu trabalho, entregue <span className="fat">à altura.</span></h1>
+            <p className="desc">Galerias de fotos e vídeos, site e loja com Pix para fotógrafos, videomakers e storymakers. Tudo em um só lugar, com a sua marca.</p>
+            <form action="/entrar">
+              <input name="estudio" placeholder="Nome do seu estúdio" aria-label="Nome do seu estúdio" />
+              <button type="submit" className="pill">Começar teste<i>↗</i></button>
+            </form>
+            <div className="tres3">
+              <div><span className="fat">Pix</span><small>pagamento na hora</small></div>
+              <div><span className="fat">Foto + vídeo</span><small>na mesma galeria</small></div>
+              <div><span className="fat">WhatsApp</span><small>aviso direto ao cliente</small></div>
             </div>
           </div>
-        </div>
-      </section>
+          <div className="foto"><img src={img("hero")} alt="" /></div>
+      </header>
 
-      {/* ===== MÓDULOS ===== */}
-      <section id="galerias" style={{ background: "#F5F3EE", borderRadius: 26, padding: "64px 40px", display: "flex", flexDirection: "column", gap: 40 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 20 }}>
-          <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: "clamp(32px, 5vw, 48px)", lineHeight: 1.05, maxWidth: 640 }}>Do primeiro contato à entrega final, sem trocar de ferramenta</h2>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "#4A463F", maxWidth: 380 }}>Cada parte do seu trabalho tem um lugar próprio, e todas conversam entre si.</p>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 1, background: "#D9D3C6", border: "1px solid #D9D3C6" }}>
-          {MODULOS.map((m) => (
-            <div key={m.t} id={m.id} style={{ background: "#F5F3EE", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ fontFamily: serif, fontStyle: "italic", fontSize: 20, color: "#8A6F3F" }}>{m.n}</div>
-              <h3 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 26 }}>{m.t}</h3>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "#4A463F" }}>{m.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ===== GALERIA EM DESTAQUE ===== */}
-      <section style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
-        <div style={{ flex: "1 1 420px", minWidth: 0, background: "#22382C", color: "#F5F3EE", borderRadius: 26, padding: "56px 40px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 40 }}>
-          <div style={{ fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", color: "#D8CBAE" }}>A galeria do cliente</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: "clamp(32px, 5vw, 46px)", lineHeight: 1.06 }}>Uma capa que abre como um filme. Uma grade que respira.</h2>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "#E4DED1", maxWidth: 440 }}>Cada entrega tem capa, fonte e layout próprios. Seu cliente favorita, comenta, compartilha e baixa em um toque. No celular, tudo fica ao alcance do polegar.</p>
-          </div>
-          <Link href="/g/marina-e-teo" style={{ alignSelf: "flex-start", background: "#F5F3EE", color: "#171512", fontSize: 14, fontWeight: 500, padding: "14px 22px", borderRadius: 99 }}>Ver uma galeria de exemplo →</Link>
-        </div>
-        <div style={{ flex: "1 1 520px", minWidth: 0, display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 12 }}>
-          <img src="/home/galeria-casal.jpg" alt="Casal caminhando" style={{ gridRow: "span 2", width: "100%", height: "100%", minHeight: 420, objectFit: "cover", borderRadius: 18 }} />
-          <img src="/home/galeria-aliancas.jpg" alt="Mãos com alianças" style={{ width: "100%", height: 204, objectFit: "cover", borderRadius: 18 }} />
-          <img src="/home/galeria-arco.jpg" alt="Arco com flores" style={{ width: "100%", height: 204, objectFit: "cover", borderRadius: 18 }} />
-          <img src="/home/galeria-entardecer.jpg" alt="Casal ao entardecer" style={{ gridColumn: "span 2", width: "100%", height: 204, objectFit: "cover", borderRadius: 18 }} />
-        </div>
-      </section>
-
-      {/* ===== PÚBLICOS ===== */}
-      <section style={{ background: "#F5F3EE", borderRadius: 26, padding: "64px 40px", display: "flex", flexDirection: "column", gap: 36 }}>
-        <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: "clamp(32px, 5vw, 48px)", lineHeight: 1.05, textAlign: "center" }}>Feito para três ofícios</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 24 }}>
-          {OFICIOS.map((o) => (
-            <div key={o.id} id={o.id} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <img src={o.img} alt={o.alt} style={{ width: "100%", height: 340, objectFit: "cover", objectPosition: o.pos, borderRadius: 18 }} />
-              <h3 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: 28 }}>{o.t}</h3>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "#4A463F" }}>{o.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ===== CTA FINAL ===== */}
-      <section id="planos" style={{ background: "#171512", color: "#F5F3EE", borderRadius: 26, padding: "72px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, textAlign: "center" }}>
-        <div style={{ fontSize: 11, letterSpacing: "0.22em", textTransform: "uppercase", color: "#D8CBAE" }}>Comece hoje</div>
-        <h2 style={{ margin: 0, fontFamily: serif, fontWeight: 500, fontSize: "clamp(34px, 6vw, 56px)", lineHeight: 1.04, maxWidth: 760 }}>
-          Seu estúdio merece uma entrega <span style={{ fontStyle: "italic" }}>inesquecível</span>
+      {/* ===== MANIFESTO ===== */}
+      <section className="mani">
+        <div className="agua fat" style={{ fontSize: "30vw" }} aria-hidden>altura</div>
+        <h2>
+          Cada trabalho merece uma boa entrega. Você sobe as fotos, o cliente escolhe as favoritas e recebe tudo <span className="fat">à altura.</span>
         </h2>
-        <p style={{ margin: 0, fontSize: 15, color: "#D5CFC2" }}>Teste grátis por 7 dias, sem cartão.</p>
-        <Link href="/entrar" style={{ background: "#F5F3EE", color: "#171512", fontSize: 15, fontWeight: 500, padding: "16px 28px", borderRadius: 99 }}>Criar meu estúdio →</Link>
-        <div style={{ marginTop: 24, fontSize: 11, letterSpacing: "0.28em", textTransform: "uppercase", color: "#B9B2A4" }}>Luma · Galerias · Site · Loja · Agenda</div>
+        <div className="tres">
+          <div><b>Galeria com a sua marca</b><span>O cliente abre um link com o nome do seu estúdio.</span></div>
+          <div><b>Seleção de favoritas</b><span>Ele marca as que quer, sem planilha nem print de tela.</span></div>
+          <div><b>Download liberado por você</b><span>Você decide o que pode ser baixado e quando.</span></div>
+        </div>
+      </section>
+
+      {/* ===== GRADE ===== */}
+      <section id="entrega" className="wrap">
+        <div className="sechead">
+          <h2 className="h2">Entrega que <span className="fat">aparece.</span></h2>
+          <p>O que muda quando o cliente abre uma galeria feita para ele, e não uma pasta de arquivos.</p>
+        </div>
+        <div className="bento">
+          <div className="card b1">
+            <img src={img("galeria-casal")} alt="" /><span className="tag">Galeria de cliente</span><div className="fade" />
+            <div className="txt">
+              <strong>Fotos e vídeos no mesmo link</strong>
+              <p>Suba o material do trabalho e mande um único endereço para o cliente ver tudo.</p>
+              <div className="rodape"><span>Foto e vídeo, com a sua marca</span><Link href="/entrar" className="pill">Criar <i>+</i></Link></div>
+            </div>
+          </div>
+          <div className="card b2">
+            <img src={img("galeria-aliancas")} alt="" /><div className="fade" />
+            <div className="txt"><span className="fat word">seleção</span><p>O cliente marca as favoritas direto na galeria e você recebe a lista pronta.</p></div>
+          </div>
+          <div className="card b3">
+            <div><span className="fat num">3</span><small>ofícios, um sistema</small></div>
+            <q>Fotógrafos, videomakers e storymakers entregam no mesmo lugar.</q>
+          </div>
+          <div className="card b4">
+            <img src={img("oficio-video")} alt="" /><div className="fade" />
+            <div className="txt"><span className="fat word" style={{ fontSize: "clamp(34px,3.6vw,62px)" }}>vídeo</span><p>O filme toca dentro da galeria, ao lado das fotos.</p></div>
+          </div>
+          <div className="card b5">
+            <img src={img("galeria-entardecer")} alt="" /><div className="fade" />
+            <div className="txt"><span className="fat word">download</span><p>Em alta, quando você liberar.</p></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== RECURSOS ===== */}
+      <section id="recursos" className="wrap" style={{ paddingTop: "clamp(80px,10vw,180px)" }}>
+        <div className="sechead">
+          <h2 className="h2">Por onde você<br />quer <span className="fat">começar?</span></h2>
+          <p>Três ofícios, um sistema. Escolha o seu e monte a primeira galeria.</p>
+        </div>
+        <div className="serv">
+          <div className="card g"><img src={img("fotografos")} alt="" /><div className="fade" /><span className="fat rot">foto</span><small>ensaios, casamentos e eventos</small></div>
+          <div className="card"><img src={img("videomakers")} alt="" /><div className="fade" /><span className="fat rot">vídeo</span></div>
+          <div className="card"><img src={img("storymakers")} alt="" /><div className="fade" /><span className="fat rot">stories</span></div>
+          <div className="lista duas">
+            {RECURSOS.map(([a, b]) => <div className="li" key={a}><b>{a}</b><span>{b}</span></div>)}
+            <div className="pe"><p>Tudo no mesmo painel, sem juntar vários serviços diferentes.</p><Pill>Criar minha conta</Pill></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== FAIXA ===== */}
+      <section className="banner">
+        <img src={img("galeria-arco")} alt="" /><div className="veu" />
+        <div className="in">
+          <span className="fat num">Pix</span>
+          <h3>O cliente paga na galeria.<br />Você libera o download.</h3>
+          <p>Venda fotos extras e pacotes sem sair do link que o cliente já recebeu, com aviso pelo WhatsApp.</p>
+          <Pill light href="#recursos">Ver venda de fotos</Pill>
+        </div>
+      </section>
+
+      {/* ===== CARROSSEL ===== */}
+      <section id="galerias" className="wrap lugar">
+        <div className="sechead">
+          <h2 className="h2">Galerias para <span className="fat">rever.</span></h2>
+          <p>Casamento, ensaio, evento ou filme: cada trabalho na sua galeria. Arraste para o lado.</p>
+        </div>
+        <div className="trilho">
+          {TRILHO.map(([arq, leg, t]) => (
+            <figure key={arq}>
+              <img src={img(arq)} alt={leg} style={{ width: LARG[t] }} />
+              {leg && <figcaption>{leg}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== FECHO + RODAPÉ ===== */}
+      <section id="comecar" className="fim">
+        <p className="giga fat" style={{ fontSize: fs, ["--fs-m" as string]: fsM }} aria-hidden>{MARCA}</p>
+        <div className="faixa">
+          <img src={img("oficio-foto")} alt="" className="pessoa" />
+          <div className="cartao">
+            <div>
+              <h2>Seu trabalho, <span className="fat">à altura.</span></h2>
+              <p className="sub">Crie a conta, suba as primeiras fotos e mande o link para o cliente.</p>
+              <div className="acao"><Pill>Criar minha conta</Pill><span>Leva poucos minutos.</span></div>
+            </div>
+            <div className="dados">
+              <div><span>Para quem</span>Fotógrafos, videomakers e storymakers</div>
+              <div><span>Entrega</span>Galeria online com a sua marca</div>
+              <div style={{ borderBottom: 0 }}><span>Pagamento</span>Pix, com aviso pelo WhatsApp</div>
+            </div>
+          </div>
+          <div className="rod">
+            <span className="fat">{MARCA}</span>
+            <a href="#entrega">Entrega</a><a href="#recursos">Recursos</a><a href="#galerias">Galerias</a><Link href="/entrar">Entrar</Link>
+            <small>© {new Date().getFullYear()} {MARCA}. Entrega de fotos e vídeos para criadores.</small>
+          </div>
+        </div>
       </section>
     </main>
   );

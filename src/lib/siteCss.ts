@@ -179,6 +179,8 @@ export const SITE_CSS = `
 @media (max-width:900px){
   .st .mix{grid-template-columns:minmax(0,1fr);min-height:0;padding:6px 20px 28px}
   .st .mix>*{min-width:0}
+  .st .mix.sem-esq,.st .mix.sem-dir{grid-template-columns:minmax(0,1fr)}
+  .st .mix.sem-dir .meio{padding-left:0}
   .st .mix form .pill{padding:6px 6px 6px 16px;font-size:14px;gap:8px}.st .mix form .pill i{width:30px;height:30px}
   .st .mix .meio{order:1;padding:8px 0}
   .st .mix .foto{order:2;min-height:0;aspect-ratio:4/5}
