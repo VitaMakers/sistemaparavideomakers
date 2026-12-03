@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { SITE_CSS } from "@/lib/siteCss";
+import { MARCA } from "@/lib/marca";
+
+function traduzir(m: string) {
+  if (/invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+  if (/already registered/i.test(m)) return "Já existe uma conta com esse e-mail. Use a aba Entrar.";
+  if (/at least 6/i.test(m)) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (/email not confirmed/i.test(m)) return "Confirme seu e-mail antes de entrar.";
+  if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Espere um pouco e tente de novo.";
+  return "Não foi possível concluir. Tente de novo.";
+}
 
 export default function EntrarPage() {
   const router = useRouter();
@@ -14,6 +25,12 @@ export default function EntrarPage() {
   const [senha, setSenha] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+
+  // Quem vem do campo "Nome do seu estúdio" da página inicial já cai em "Criar conta".
+  useEffect(() => {
+    const nome = new URLSearchParams(window.location.search).get("estudio");
+    if (nome) { setEstudio(nome); setModo("criar"); }
+  }, []);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +48,7 @@ export default function EntrarPage() {
           router.push("/app");
           router.refresh();
         } else {
-          setMsg("Conta criada! Confirme seu e-mail para entrar (ou desative a confirmação no Supabase).");
+          setMsg("Conta criada. Confirme pelo link que enviamos ao seu e-mail e depois entre.");
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
@@ -40,56 +57,58 @@ export default function EntrarPage() {
         router.refresh();
       }
     } catch (err: unknown) {
-      setMsg(err instanceof Error ? err.message : "Algo deu errado.");
+      setMsg(traduzir(err instanceof Error ? err.message : ""));
     } finally {
       setCarregando(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg px-5">
-      <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 flex items-center justify-center gap-2.5">
-          <span className="relative block h-8 w-8 rounded-full bg-accent">
-            <span className="absolute inset-[9px] rounded-full bg-bg" />
-          </span>
-          <span className="font-head text-xl font-semibold">Luma</span>
-        </Link>
+    <main className="st ent">
+      <style dangerouslySetInnerHTML={{ __html: SITE_CSS }} />
+      <section className="lado">
+        <Link href="/" className="fat" style={{ fontSize: 34, lineHeight: 1 }}>{MARCA}</Link>
+        <div className="caixa">
+          <span className="olho">{modo === "entrar" ? "Bem-vindo de volta" : "Mais que uma galeria"}</span>
+          <h1>
+            {modo === "entrar" ? <>Entre no seu <span className="fat">estúdio.</span></> : <>Crie o seu <span className="fat">estúdio.</span></>}
+          </h1>
+          <p className="sub">
+            {modo === "entrar"
+              ? "Suas galerias, fotos e vídeos estão onde você deixou."
+              : "Dê um nome ao estúdio e monte a primeira galeria em seguida."}
+          </p>
 
-        <div className="rounded-2xl border border-line bg-panel p-6">
-          <div className="mb-5 flex rounded-xl bg-panel-2 p-1 text-sm">
+          <div className="abas">
             {(["entrar", "criar"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => { setModo(m); setMsg(null); }}
-                className={`flex-1 rounded-lg px-3 py-2 font-medium transition ${
-                  modo === m ? "bg-panel text-ink shadow-sm" : "text-muted"
-                }`}
-              >
+              <button key={m} type="button" onClick={() => { setModo(m); setMsg(null); }} className={modo === m ? "on" : ""}>
                 {m === "entrar" ? "Entrar" : "Criar conta"}
               </button>
             ))}
           </div>
 
-          <form onSubmit={enviar} className="flex flex-col gap-3">
+          <form onSubmit={enviar}>
             {modo === "criar" && (
               <Campo label="Nome do estúdio" value={estudio} onChange={setEstudio} placeholder="Estúdio Luz" required />
             )}
             <Campo label="E-mail" type="email" value={email} onChange={setEmail} placeholder="voce@email.com" required />
             <Campo label="Senha" type="password" value={senha} onChange={setSenha} placeholder="mínimo 6 caracteres" required />
 
-            {msg && <p className="rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent">{msg}</p>}
+            {msg && <p className="aviso">{msg}</p>}
 
-            <button
-              type="submit"
-              disabled={carregando}
-              className="mt-1 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
-            >
-              {carregando ? "..." : modo === "entrar" ? "Entrar" : "Criar meu estúdio"}
+            <button type="submit" disabled={carregando} className="pill">
+              {carregando ? "Aguarde…" : modo === "entrar" ? "Entrar" : "Criar meu estúdio"}
+              <i>↗</i>
             </button>
           </form>
         </div>
-      </div>
+        <span className="volta"><Link href="/">Voltar para o início</Link></span>
+      </section>
+      <aside className="foto">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/home/galeria-entardecer.jpg" alt="" />
+        <p>Seu trabalho, entregue <span className="fat">à altura.</span></p>
+      </aside>
     </main>
   );
 }
@@ -101,16 +120,9 @@ function Campo({
   type?: string; placeholder?: string; required?: boolean;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs text-muted">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        required={required}
-        className="rounded-xl border border-line bg-panel-2 px-3 py-2.5 text-sm outline-none focus:border-accent"
-      />
+    <label>
+      {label}
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} />
     </label>
   );
 }

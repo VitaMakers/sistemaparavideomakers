@@ -1,9 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { SITE_CSS } from "@/lib/siteCss";
+import { MARCA } from "@/lib/marca";
 
-// Nome exibido em letras gigantes. Trocar aqui muda o site inteiro.
-const MARCA = "Tona";
 
 const RECURSOS: [string, string][] = [
   ["Galeria de cliente", "fotos e vídeos no mesmo link"],
