@@ -118,7 +118,7 @@ export default async function SitePublico({ params }: { params: Promise<{ slug: 
             <div className="txt">
               <strong>Ensaio completo</strong>
               <p>Direção leve, luz natural e tempo para você ficar à vontade na frente da câmera.</p>
-              <div className="rodape"><span>◷ sem pressa&nbsp;&nbsp;&nbsp;◇ galeria online</span><a href="#contato" className="pill">Pedir <i>+</i></a></div>
+              <div className="rodape"><span>Sem pressa, em galeria online</span><a href="#contato" className="pill">Pedir <i>+</i></a></div>
             </div>
           </div>
           <div className="card b2">

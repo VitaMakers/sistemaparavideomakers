@@ -146,4 +146,38 @@ export const SITE_CSS = `
 .st .hero .lead .olho{display:block;margin-bottom:14px;font-size:12.5px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
 .st .hero .lead{max-width:520px}
 .st .lista.duas .li{grid-template-columns:1fr auto}
+
+/* topo misto: ofícios à esquerda, chamada no centro, foto à direita */
+.st .mix{display:grid;grid-template-columns:minmax(210px,17.5vw) 1fr minmax(280px,31vw);gap:clamp(14px,1.6vw,28px);padding:6px clamp(20px,4vw,64px) clamp(20px,2.4vw,40px);min-height:min(calc(100vh - 100px),54vw)}
+.st .mix .ofs{display:grid;grid-template-rows:repeat(3,1fr);gap:clamp(10px,1vw,16px)}
+.st .mix .of{position:relative;overflow:hidden;border-radius:24px;min-height:150px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,1.3vw,22px)}
+.st .mix .of img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.st .mix .of::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,24,21,.5) 0%,rgba(27,24,21,.12) 45%,rgba(27,24,21,.62) 100%)}
+.st .mix .of>*:not(img){position:relative;z-index:1}
+.st .mix .of .fat{font-size:clamp(26px,2.5vw,44px);line-height:1}
+.st .mix .of .pe{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;font-size:clamp(12.5px,.95vw,15px);line-height:1.35}
+.st .mix .of .pe i{flex:none;font-style:normal;width:38px;height:38px;border-radius:99px;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:300}
+.st .mix .meio{display:flex;flex-direction:column;justify-content:center;padding:clamp(10px,2vw,36px) clamp(0px,1.6vw,30px)}
+.st .mix .olho{font-size:12.5px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.st .mix h1{margin:clamp(14px,1.6vw,26px) 0 0;font-weight:500;font-size:clamp(44px,5.7vw,100px);line-height:.98;letter-spacing:-0.055em}
+.st .mix h1 .fat{letter-spacing:-0.03em;white-space:nowrap}
+.st .mix .desc{margin:clamp(18px,2vw,32px) 0 0;max-width:520px;font-size:clamp(15px,1.25vw,19.5px);line-height:1.6;color:var(--muted)}
+.st .mix form{margin-top:clamp(22px,2.4vw,40px);display:flex;align-items:center;gap:8px;max-width:560px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 7px 7px 26px}
+.st .mix form input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:var(--ink)}
+.st .mix form input::placeholder{color:#a9a297}
+.st .mix form button{border:0;cursor:pointer;font:inherit}
+.st .mix .tres3{display:flex;flex-wrap:wrap;gap:18px clamp(28px,3.6vw,64px);margin-top:clamp(28px,3.4vw,58px)}
+.st .mix .tres3 .fat{display:block;font-size:clamp(24px,2.3vw,38px);line-height:1}
+.st .mix .tres3 small{display:block;margin-top:9px;font-size:14px;color:var(--muted)}
+.st .mix .foto{position:relative;overflow:hidden;border-radius:26px;min-height:420px}
+.st .mix .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media (max-width:900px){
+  .st .mix{grid-template-columns:minmax(0,1fr);min-height:0;padding:6px 20px 28px}
+  .st .mix>*{min-width:0}
+  .st .mix form .pill{padding:6px 6px 6px 16px;font-size:14px;gap:8px}.st .mix form .pill i{width:30px;height:30px}
+  .st .mix .meio{order:1;padding:8px 0}
+  .st .mix .foto{order:2;min-height:0;aspect-ratio:4/5}
+  .st .mix .ofs{order:3;grid-template-rows:none;grid-auto-rows:170px}
+  .st .mix form{padding-left:18px}
+}
 `;

@@ -32,7 +32,8 @@ function Pill({ children, light, href = "/entrar" }: { children: React.ReactNode
   return <Link href={href} className={`pill${light ? " light" : ""}`}>{children}<i>↗</i></Link>;
 }
 
-export default function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ topo?: string }> }) {
+  const misto = (await searchParams).topo === "misto";
   const n = Math.max(MARCA.length, 4);
   const fs = `${Math.min(30, 120 / n).toFixed(2)}vw`;
   const fsM = `${Math.min(38, 150 / n).toFixed(2)}vw`;
@@ -50,6 +51,38 @@ export default function Inicio() {
       </nav>
 
       {/* ===== TOPO ===== */}
+      {misto ? (
+        <header className="mix">
+          <div className="ofs">
+            {([
+              ["fotografos", "foto", "O cliente escolhe as favoritas"],
+              ["videomakers", "vídeo", "O filme toca dentro da galeria"],
+              ["storymakers", "stories", "Entrega antes de a festa acabar"],
+            ] as const).map(([arq, rot, txt]) => (
+              <a href="#recursos" className="of" key={arq}>
+                <img src={img(arq)} alt="" />
+                <span className="fat">{rot}</span>
+                <span className="pe">{txt}<i>+</i></span>
+              </a>
+            ))}
+          </div>
+          <div className="meio">
+            <span className="olho">Mais que uma galeria</span>
+            <h1>Seu trabalho, entregue <span className="fat">à altura.</span></h1>
+            <p className="desc">Galerias de fotos e vídeos, site e loja com Pix para fotógrafos, videomakers e storymakers. Tudo em um só lugar, com a sua marca.</p>
+            <form action="/entrar">
+              <input name="estudio" placeholder="Nome do seu estúdio" aria-label="Nome do seu estúdio" />
+              <button type="submit" className="pill">Começar teste<i>↗</i></button>
+            </form>
+            <div className="tres3">
+              <div><span className="fat">Pix</span><small>pagamento na hora</small></div>
+              <div><span className="fat">Foto + vídeo</span><small>na mesma galeria</small></div>
+              <div><span className="fat">WhatsApp</span><small>aviso direto ao cliente</small></div>
+            </div>
+          </div>
+          <div className="foto"><img src={img("hero")} alt="" /></div>
+        </header>
+      ) : (
       <header className="hero">
         <p className="lead">
           <span className="olho">Mais que uma galeria</span>
@@ -74,12 +107,13 @@ export default function Inicio() {
           <span className="mais">+</span>
         </a>
       </header>
+      )}
 
       {/* ===== MANIFESTO ===== */}
       <section className="mani">
         <div className="agua fat" style={{ fontSize: "30vw" }} aria-hidden>altura</div>
         <h2>
-          Cada trabalho merece uma boa entrega. Você sobe <img src={img("galeria-arco")} alt="" /> as fotos, o cliente escolhe <img src={img("galeria-aliancas")} alt="" /> as favoritas e recebe tudo <img src={img("galeria-entardecer")} alt="" /> <span className="fat">à altura.</span>
+          Cada trabalho merece uma boa entrega. Você sobe as fotos, o cliente escolhe as favoritas e recebe tudo <span className="fat">à altura.</span>
         </h2>
         <div className="tres">
           <div><b>Galeria com a sua marca</b><span>O cliente abre um link com o nome do seu estúdio.</span></div>
@@ -100,7 +134,7 @@ export default function Inicio() {
             <div className="txt">
               <strong>Fotos e vídeos no mesmo link</strong>
               <p>Suba o material do trabalho e mande um único endereço para o cliente ver tudo.</p>
-              <div className="rodape"><span>◷ foto e vídeo&nbsp;&nbsp;&nbsp;◇ com a sua marca</span><Link href="/entrar" className="pill">Criar <i>+</i></Link></div>
+              <div className="rodape"><span>Foto e vídeo, com a sua marca</span><Link href="/entrar" className="pill">Criar <i>+</i></Link></div>
             </div>
           </div>
           <div className="card b2">
