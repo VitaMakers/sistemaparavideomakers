@@ -10,7 +10,8 @@ const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const API = "https://www.googleapis.com/calendar/v3";
 
 const SCOPES = [
-  "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/calendar.events", // criar/editar na Tona -> Google
+  "https://www.googleapis.com/auth/calendar.readonly", // ler todas as agendas e as cores
   "https://www.googleapis.com/auth/userinfo.email",
 ];
 
@@ -101,6 +102,27 @@ export type EventoGoogle = {
   end?: { dateTime?: string; date?: string };
   extendedProperties?: { private?: Record<string, string>; shared?: Record<string, string> };
 };
+
+export type AgendaGoogle = { id: string; nome: string; cor: string | null; principal: boolean };
+
+// Lista as agendas que o usuário mantém visíveis no Google (as marcadas). Cada
+// uma traz sua cor padrão. Precisa do escopo de leitura; se faltar, devolve [].
+export async function listarAgendas(access_token: string): Promise<AgendaGoogle[]> {
+  try {
+    const r = await fetch(`${API}/users/me/calendarList?maxResults=250`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+    if (!r.ok) return [];
+    const j = (await r.json()) as {
+      items?: { id: string; summary?: string; backgroundColor?: string; selected?: boolean; primary?: boolean; deleted?: boolean }[];
+    };
+    return (j.items ?? [])
+      .filter((c) => !c.deleted && c.selected !== false)
+      .map((c) => ({ id: c.id, nome: c.summary ?? c.id, cor: c.backgroundColor ?? null, principal: !!c.primary }));
+  } catch {
+    return [];
+  }
+}
 
 // Cor padrão do calendário (hex). Eventos sem cor própria usam essa, igual ao
 // Google. Pode exigir permissão extra; se falhar, devolve null (sem cor padrão).

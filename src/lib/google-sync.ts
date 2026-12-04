@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { corDoCalendario, inicioFim, listarCoresEvento, listarEventos, renovarToken, type EventoGoogle } from "./google";
+import { corDoCalendario, inicioFim, listarAgendas, listarCoresEvento, listarEventos, renovarToken, type EventoGoogle } from "./google";
 
 export type ContaGoogle = {
   tenant_id: string;
@@ -36,47 +36,58 @@ export async function tokenValido(supabase: SupabaseClient, conta: ContaGoogle):
 }
 
 // Puxa os eventos do Google para a tabela `eventos` (origem='google').
-// Janela: de 60 dias atrás a 240 dias à frente. Devolve quantos foram gravados.
+// Puxa de TODAS as agendas visíveis do usuário, numa janela de 180 dias atrás
+// a 730 dias à frente (casamentos marcados com muita antecedência cabem).
+// Devolve quantos compromissos foram gravados.
 export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle): Promise<number> {
   const access = await tokenValido(supabase, conta);
   const agora = Date.now();
-  const timeMin = new Date(agora - 60 * 86400000).toISOString();
-  const timeMax = new Date(agora + 240 * 86400000).toISOString();
-  const [eventos, cores, corPadrao] = await Promise.all([
-    listarEventos(access, conta.calendar_id, timeMin, timeMax),
-    listarCoresEvento(access),
-    corDoCalendario(access, conta.calendar_id),
-  ]);
+  const timeMin = new Date(agora - 180 * 86400000).toISOString();
+  const timeMax = new Date(agora + 730 * 86400000).toISOString();
+
+  const [agendas, cores] = await Promise.all([listarAgendas(access), listarCoresEvento(access)]);
+  // Sem o escopo de leitura ainda (conta antiga): cai para a agenda principal.
+  const listaAgendas = agendas.length
+    ? agendas
+    : [{ id: conta.calendar_id, nome: "principal", cor: await corDoCalendario(access, conta.calendar_id), principal: true }];
 
   const paraGravar: Record<string, unknown>[] = [];
   const cancelados: string[] = [];
-  for (const e of eventos as EventoGoogle[]) {
-    if (e.status === "cancelled") {
-      cancelados.push(e.id);
-      continue;
+
+  for (const ag of listaAgendas) {
+    let eventos: EventoGoogle[];
+    try {
+      eventos = (await listarEventos(access, ag.id, timeMin, timeMax)) as EventoGoogle[];
+    } catch {
+      continue; // uma agenda sem acesso não derruba as outras
     }
-    // Evento que nasceu na Tona (empurrado por nós): não reimporta como "google".
-    if (e.extendedProperties?.private?.tonaId) continue;
-    const { inicio, fim } = inicioFim(e);
-    if (!inicio) continue;
-    paraGravar.push({
-      tenant_id: conta.tenant_id,
-      google_id: e.id,
-      origem: "google",
-      titulo: (e.summary ?? "(sem título)").slice(0, 200),
-      inicio,
-      fim,
-      local: e.location ?? null,
-      notas: e.description ?? null,
-      html_link: e.htmlLink ?? null,
-      cor: e.colorId ? cores[e.colorId] ?? corPadrao : corPadrao,
-      status: "marcado",
-    });
+    for (const e of eventos) {
+      if (e.status === "cancelled") {
+        cancelados.push(e.id);
+        continue;
+      }
+      // Evento que nasceu na Tona (empurrado por nós): não reimporta como "google".
+      if (e.extendedProperties?.private?.tonaId) continue;
+      const { inicio, fim } = inicioFim(e);
+      if (!inicio) continue;
+      paraGravar.push({
+        tenant_id: conta.tenant_id,
+        google_id: e.id,
+        origem: "google",
+        titulo: (e.summary ?? "(sem título)").slice(0, 200),
+        inicio,
+        fim,
+        local: e.location ?? null,
+        notas: e.description ?? null,
+        html_link: e.htmlLink ?? null,
+        cor: (e.colorId ? cores[e.colorId] : null) ?? ag.cor ?? null,
+        status: "marcado",
+      });
+    }
   }
 
   if (paraGravar.length) {
-    // upsert pela chave (tenant_id, google_id); mantém o status se já existir? Não:
-    // o Google é a fonte, então regravamos. Quem marca "feito" é a tela local.
+    // upsert pela chave (tenant_id, google_id). O Google é a fonte: regravamos.
     await supabase.from("eventos").upsert(paraGravar, { onConflict: "tenant_id,google_id", ignoreDuplicates: false });
   }
   if (cancelados.length) {
