@@ -82,6 +82,7 @@ export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle):
         notas: e.description ?? null,
         html_link: e.htmlLink ?? null,
         cor: (e.colorId ? cores[e.colorId] : null) ?? ag.cor ?? null,
+        dia_inteiro: !!e.start?.date, // Google usa `date` (sem hora) para eventos de dia inteiro
         status: "marcado",
       });
     }

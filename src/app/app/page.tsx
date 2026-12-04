@@ -34,10 +34,10 @@ export default async function Inicio() {
       supabase.from("fin_lancamentos").select(SELECT_FIN).eq("tipo", "receita").eq("pago", false),
       supabase
         .from("eventos")
-        .select("id, titulo, cliente_nome, inicio, fim, local, status, cor")
+        .select("id, titulo, cliente_nome, inicio, fim, local, status, cor, dia_inteiro")
         .neq("status", "cancelado")
-        .gte("inicio", agendaDe)
         .lt("inicio", agendaAte)
+        .or(`inicio.gte.${agendaDe},fim.gte.${agendaDe}`)
         .order("inicio", { ascending: true })
         .limit(200),
       supabase.from("atividades").select("id, tipo, texto, link, lida, criado_em").order("criado_em", { ascending: false }).limit(8),
@@ -132,6 +132,8 @@ export type EventoInicio = {
   fim: string | null;
   local: string | null;
   status: string;
+  cor?: string | null;
+  dia_inteiro?: boolean | null;
 };
 export type NotificacaoInicio = {
   id: string;
