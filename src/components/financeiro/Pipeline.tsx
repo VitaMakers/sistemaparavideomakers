@@ -26,14 +26,16 @@ export type Negocio = {
   contato: { nome: string } | { nome: string }[] | null;
 };
 
-export const ETAPAS = [
-  { chave: "contato", rotulo: "Novo contato", curto: "Contato", dica: "Primeiro contato e entendimento do pedido", prob: 20 },
-  { chave: "proposta", rotulo: "Proposta", curto: "Proposta", dica: "Orçamento enviado ao cliente", prob: 50 },
-  { chave: "negociacao", rotulo: "Negociação", curto: "Negociação", dica: "Ajustando data, valor e contrato", prob: 75 },
-  { chave: "ganho", rotulo: "Fechado e ganho", curto: "Fechado e ganho", dica: "Já lançado em A Receber", prob: 100 },
-  { chave: "perdido", rotulo: "Perdido", curto: "Perdido", dica: "Não fechou", prob: 0 },
-] as const;
-const ORDEM = ["contato", "proposta", "negociacao", "ganho"];
+export type EtapaLinha = { id: string; chave: string; nome: string; dica: string | null; prob: number; ordem: number; tipo: string };
+type Etapa = { chave: string; rotulo: string; curto: string; dica: string; prob: number; tipo: string };
+
+// Etapas na ordem do quadro: abertas (pela ordem), depois ganho e perdido.
+function montar(linhas: EtapaLinha[]): { ETAPAS: Etapa[]; ORDEM: string[] } {
+  const peso = (t: string) => (t === "ganho" ? 1 : t === "perdido" ? 2 : 0);
+  const ord = [...linhas].sort((a, b) => peso(a.tipo) - peso(b.tipo) || a.ordem - b.ordem);
+  const ETAPAS = ord.map((l) => ({ chave: l.chave, rotulo: l.nome, curto: l.nome, dica: l.dica ?? "", prob: l.prob, tipo: l.tipo }));
+  return { ETAPAS, ORDEM: ETAPAS.filter((e) => e.tipo !== "perdido").map((e) => e.chave) };
+}
 
 const hoje = () => {
   const d = new Date();
@@ -55,14 +57,19 @@ function curto(centavos: number): string {
 }
 
 export default function Pipeline({
-  tenantId, negocios, categorias, contatos,
+  tenantId, negocios, categorias, contatos, etapas,
 }: {
   tenantId: string;
+  etapas: EtapaLinha[];
   negocios: Negocio[];
   categorias: Categoria[];
   contatos: Contato[];
 }) {
   const router = useRouter();
+  const { ETAPAS, ORDEM } = montar(etapas);
+  const primeira = ORDEM[0];
+  const ultimaAberta = ORDEM[ORDEM.length - 2];
+  const [editandoEtapas, setEditandoEtapas] = useState(false);
   const [form, setForm] = useState<{ editar?: Negocio; etapa?: string } | null>(null);
   const [filtro, setFiltro] = useState<string>("todos");
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -79,7 +86,9 @@ export default function Pipeline({
   const vitoria = decididos > 0 ? Math.round((ganhos.length / decididos) * 100) : null;
 
   // Funil: quantos negócios já chegaram a cada etapa.
-  const funil = ORDEM.map((_, i) => negocios.filter((n) => n.maior_etapa >= i).length);
+  const alcance = (n: Negocio) =>
+    n.etapa === "perdido" ? Math.min(n.maior_etapa, ORDEM.length - 2) : Math.max(0, ORDEM.indexOf(n.etapa));
+  const funil = ORDEM.map((_, i) => negocios.filter((n) => alcance(n) >= i).length);
 
   // Ciclo: dias entre criar e ganhar.
   const ciclos = ganhos
@@ -145,13 +154,14 @@ export default function Pipeline({
       texto = `"${n.titulo}" reaberto: a receita saiu de A Receber.`;
     }
 
-    const idx = ORDEM.indexOf(etapa);
+    // Ao perder, guarda até onde o negócio tinha chegado (para o funil).
+    const idx = Math.max(0, ORDEM.indexOf(etapa === "perdido" ? n.etapa : etapa));
     const { error } = await supabase
       .from("fin_negocios")
       .update({
         etapa,
         probabilidade: alvo.prob,
-        maior_etapa: Math.max(n.maior_etapa, idx),
+        maior_etapa: etapa === "perdido" && n.etapa === "perdido" ? n.maior_etapa : idx,
         lancamento_id: lancamentoId,
         fechado_em: etapa === "ganho" || etapa === "perdido" ? hoje() : null,
         atualizado_em: new Date().toISOString(),
@@ -174,7 +184,7 @@ export default function Pipeline({
   }
 
   const chips = [{ chave: "todos", rotulo: "Todos" }, ...ETAPAS.map((e) => ({ chave: e.chave, rotulo: e.curto }))];
-  const coresFunil = ["var(--ink)", "var(--accent)", "#8d877e", "var(--ink)"];
+  const corFunil = (i: number) => (i === 0 || i === ORDEM.length - 1 ? "var(--ink)" : i === 1 ? "var(--accent)" : "#8d877e");
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8">
@@ -198,7 +208,10 @@ export default function Pipeline({
               </button>
             ))}
           </div>
-          <button type="button" className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-xs text-bg" onClick={() => setForm({ etapa: "contato" })}>
+          <button type="button" className="rounded-full border border-line bg-panel px-4 py-2.5 text-xs hover:border-ink" onClick={() => setEditandoEtapas(true)}>
+            Editar etapas
+          </button>
+          <button type="button" className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-xs text-bg" onClick={() => setForm({ etapa: primeira })}>
             <span className="text-sm leading-none">+</span> Novo negócio
           </button>
         </div>
@@ -232,7 +245,7 @@ export default function Pipeline({
                     <div className="mt-1 h-4 rounded-full bg-panel-2">
                       <div
                         className="flex h-full items-center justify-end rounded-full pr-2 text-[0.65rem] text-white"
-                        style={{ width: `${Math.max(pct, funil[i] > 0 ? 12 : 0)}%`, background: coresFunil[i] }}
+                        style={{ width: `${Math.max(pct, funil[i] > 0 ? 12 : 0)}%`, background: corFunil(i) }}
                       >
                         {funil[i] > 0 && `${pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} %`}
                       </div>
@@ -303,10 +316,10 @@ export default function Pipeline({
                 setArrastando(null);
                 if (n) mover(n, et.chave);
               }}
-              className={`flex w-[18.5rem] shrink-0 flex-col rounded-[26px] border bg-panel p-2.5 transition-colors ${filtro === "todos" ? "lg:w-auto lg:min-w-0 lg:flex-1" : "sm:w-[22rem]"} ${sobre === et.chave ? "border-ink" : "border-line"}`}
+              className={`flex w-[18.5rem] shrink-0 flex-col rounded-[26px] border bg-panel p-2.5 transition-colors ${filtro === "todos" ? "lg:w-auto lg:min-w-[15rem] lg:flex-1" : "sm:w-[22rem]"} ${sobre === et.chave ? "border-ink" : "border-line"}`}
             >
               <div className="flex items-center gap-2 px-2 pt-1.5">
-                <span className={`h-1.5 w-1.5 rounded-full ${ganho ? "bg-ink" : et.chave === "negociacao" ? "bg-accent" : "bg-faint"}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${ganho ? "bg-ink" : et.chave === ultimaAberta ? "bg-accent" : "bg-faint"}`} />
                 <span className="text-sm font-medium">{et.rotulo}</span>
                 <span className="rounded-full bg-panel-2 px-1.5 text-[0.65rem] text-muted">{itens.length}</span>
                 <span className="ml-auto text-xs font-medium">{curto(soma(itens))}</span>
@@ -327,7 +340,7 @@ export default function Pipeline({
                       className={`cursor-grab rounded-[20px] p-3.5 active:cursor-grabbing ${escuro ? "bg-ink text-bg" : "border border-line bg-bg"} ${ocupado === n.id || arrastando === n.id ? "opacity-50" : ""}`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-medium ${escuro ? "bg-white/15" : et.chave === "negociacao" ? "bg-accent-soft text-accent" : "bg-panel-2 text-ink"}`}>
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-medium ${escuro ? "bg-white/15" : et.chave === ultimaAberta ? "bg-accent-soft text-accent" : "bg-panel-2 text-ink"}`}>
                           {iniciais(cliente ?? n.titulo)}
                         </span>
                         <div className="min-w-0">
@@ -341,7 +354,7 @@ export default function Pipeline({
                         <span className="font-medium">{n.probabilidade} %</span>
                       </div>
                       <div className={`mt-1 h-1 rounded-full ${escuro ? "bg-white/15" : "bg-panel-2"}`}>
-                        <div className="h-full rounded-full" style={{ width: `${n.probabilidade}%`, background: ganho || et.chave === "negociacao" ? "var(--accent)" : "#8d877e" }} />
+                        <div className="h-full rounded-full" style={{ width: `${n.probabilidade}%`, background: ganho || et.chave === ultimaAberta ? "var(--accent)" : "#8d877e" }} />
                       </div>
 
                       <div className="mt-3 flex items-end justify-between gap-2">
@@ -357,15 +370,15 @@ export default function Pipeline({
                       )}
 
                       <div className="mt-3 flex items-center justify-between gap-2">
-                        <button type="button" onClick={() => setForm({ editar: n })} className={`rounded-full px-3.5 py-1.5 text-xs ${escuro ? "bg-white/15 hover:bg-white/25" : "border border-line bg-panel hover:border-ink"}`}>
+                        <button type="button" onClick={() => setForm({ editar: n })} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs ${escuro ? "bg-white/15 hover:bg-white/25" : "border border-line bg-panel hover:border-ink"}`}>
                           Abrir negócio
                         </button>
                         {ganho ? (
-                          <Link href="/app/financeiro/receber" className="rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-white">✓ Em A Receber</Link>
+                          <Link href="/app/financeiro/receber" className="whitespace-nowrap rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-white">✓ Em A Receber</Link>
                         ) : perdido ? (
-                          <button type="button" disabled={ocupado === n.id} onClick={() => mover(n, "contato")} className="rounded-full bg-ink px-3.5 py-1.5 text-xs text-bg">Reabrir →</button>
+                          <button type="button" disabled={ocupado === n.id} onClick={() => mover(n, primeira)} className="whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs text-bg">Reabrir →</button>
                         ) : (
-                          <button type="button" disabled={ocupado === n.id} onClick={() => mover(n, proxima)} className="rounded-full bg-ink px-3.5 py-1.5 text-xs text-bg">
+                          <button type="button" disabled={ocupado === n.id} onClick={() => mover(n, proxima)} className="whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs text-bg">
                             {proxima === "ganho" ? "Ganhar" : "Avançar"} →
                           </button>
                         )}
@@ -385,11 +398,17 @@ export default function Pipeline({
         })}
       </div>
 
+      {editandoEtapas && (
+        <FormEtapas tenantId={tenantId} etapas={etapas} negocios={negocios} aoFechar={() => setEditandoEtapas(false)} />
+      )}
+
       {form && (
         <FormNegocio
           tenantId={tenantId}
           editar={form.editar}
-          etapaInicial={form.etapa ?? "contato"}
+          etapaInicial={form.etapa ?? primeira}
+          ETAPAS={ETAPAS}
+          ORDEM={ORDEM}
           categorias={categorias}
           contatos={contatos}
           aoFechar={() => setForm(null)}
@@ -402,9 +421,11 @@ export default function Pipeline({
 }
 
 function FormNegocio({
-  tenantId, editar, etapaInicial, categorias, contatos, aoFechar, aoMover, aoExcluir,
+  tenantId, editar, etapaInicial, categorias, contatos, aoFechar, aoMover, aoExcluir, ETAPAS, ORDEM,
 }: {
   tenantId: string;
+  ETAPAS: Etapa[];
+  ORDEM: string[];
   editar?: Negocio;
   etapaInicial: string;
   categorias: Categoria[];
@@ -461,7 +482,7 @@ function FormNegocio({
       observacao: obs.trim() || null,
       atualizado_em: new Date().toISOString(),
     };
-    const inicial = etapa === "ganho" ? "contato" : etapa; // novo negócio já ganho passa pelo mover()
+    const inicial = etapa === "ganho" ? ORDEM[0] : etapa; // novo negócio já ganho passa pelo mover()
     const r = editar
       ? await supabase.from("fin_negocios").update(campos).eq("id", editar.id).select("id").single()
       : await supabase
@@ -573,6 +594,137 @@ function FormNegocio({
             {editar && (
               <button type="button" className="ml-auto text-sm text-[#a0453a] hover:underline" onClick={() => aoExcluir(editar)}>Excluir negócio</button>
             )}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Editar etapas: renomear, reordenar, adicionar, remover ----------
+type Rascunho = { id: string | null; chave: string; nome: string; dica: string; prob: number; tipo: string };
+
+function FormEtapas({
+  tenantId, etapas, negocios, aoFechar,
+}: {
+  tenantId: string;
+  etapas: EtapaLinha[];
+  negocios: Negocio[];
+  aoFechar: () => void;
+}) {
+  const router = useRouter();
+  const inicial = montar(etapas).ETAPAS.map((e) => {
+    const l = etapas.find((x) => x.chave === e.chave)!;
+    return { id: l.id, chave: l.chave, nome: l.nome, dica: l.dica ?? "", prob: l.prob, tipo: l.tipo } as Rascunho;
+  });
+  const [linhas, setLinhas] = useState<Rascunho[]>(inicial);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+
+  const abertas = linhas.filter((l) => l.tipo === "aberta");
+  const fixas = linhas.filter((l) => l.tipo !== "aberta");
+  const qtd = (chave: string) => negocios.filter((n) => n.etapa === chave).length;
+  const mudar = (chave: string, campos: Partial<Rascunho>) =>
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, ...campos } : l)));
+
+  function subir(chave: string, d: number) {
+    const i = abertas.findIndex((l) => l.chave === chave);
+    const j = i + d;
+    if (j < 0 || j >= abertas.length) return;
+    const nova = [...abertas];
+    [nova[i], nova[j]] = [nova[j], nova[i]];
+    setLinhas([...nova, ...fixas]);
+  }
+  function adicionar() {
+    const chave = `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    setLinhas([...abertas, { id: null, chave, nome: "", dica: "", prob: 50, tipo: "aberta" }, ...fixas]);
+  }
+  function remover(l: Rascunho) {
+    setErro("");
+    if (abertas.length <= 1) return setErro("O pipeline precisa de pelo menos uma etapa em aberto.");
+    if (qtd(l.chave) > 0) return setErro(`Mova os negócios de "${l.nome}" para outra etapa antes de remover.`);
+    setLinhas((ls) => ls.filter((x) => x.chave !== l.chave));
+  }
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (linhas.some((l) => !l.nome.trim())) return setErro("Dê um nome a todas as etapas.");
+    setOcupado(true);
+    setErro("");
+    const supabase = createClient();
+    const removidas = inicial.filter((a) => !linhas.some((l) => l.chave === a.chave));
+    let falhou = false;
+    for (const r of removidas) {
+      const { error } = await supabase.from("fin_etapas").delete().eq("id", r.id!);
+      if (error) falhou = true;
+    }
+    let ordem = 0;
+    for (const l of linhas) {
+      const campos = {
+        nome: l.nome.trim(),
+        dica: l.dica.trim() || null,
+        prob: l.tipo === "ganho" ? 100 : l.tipo === "perdido" ? 0 : Math.max(0, Math.min(100, Math.round(l.prob) || 0)),
+        ordem: l.tipo === "ganho" ? 1000 : l.tipo === "perdido" ? 1001 : ordem++,
+      };
+      const { error } = l.id
+        ? await supabase.from("fin_etapas").update(campos).eq("id", l.id)
+        : await supabase.from("fin_etapas").insert({ ...campos, tenant_id: tenantId, chave: l.chave, tipo: "aberta" });
+      if (error) falhou = true;
+    }
+    setOcupado(false);
+    if (falhou) return setErro("Não foi possível salvar tudo. Tente de novo.");
+    router.refresh();
+    aoFechar();
+  }
+
+  const linha = (l: Rascunho, i: number) => {
+    const aberta = l.tipo === "aberta";
+    return (
+      <div key={l.chave} className="rounded-2xl border border-line bg-bg p-3">
+        <div className="flex items-center gap-2">
+          {aberta && (
+            <div className="flex flex-col">
+              <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => subir(l.chave, -1)} className="px-1 text-xs leading-none text-muted hover:text-ink disabled:opacity-25">▲</button>
+              <button type="button" aria-label="Descer" disabled={i === abertas.length - 1} onClick={() => subir(l.chave, 1)} className="px-1 text-xs leading-none text-muted hover:text-ink disabled:opacity-25">▼</button>
+            </div>
+          )}
+          <input aria-label="Nome da etapa" className="campo !py-2 flex-1" maxLength={40} placeholder="Nome da etapa" value={l.nome} onChange={(e) => mudar(l.chave, { nome: e.target.value })} />
+          {aberta ? (
+            <>
+              <label className="flex items-center gap-1 text-xs text-muted">
+                <input aria-label="Chance de fechar (%)" type="number" min={0} max={100} step={5} className="campo !w-[4.5rem] !px-2 !py-2 text-center" value={l.prob} onChange={(e) => mudar(l.chave, { prob: Number(e.target.value) })} />%
+              </label>
+              <button type="button" aria-label={`Remover ${l.nome || "etapa"}`} onClick={() => remover(l)} className="px-1 text-xl leading-none text-faint hover:text-[#a0453a]">×</button>
+            </>
+          ) : (
+            <span className="whitespace-nowrap rounded-full bg-panel-2 px-2.5 py-1 text-[0.7rem] text-muted">{l.tipo === "ganho" ? "etapa de ganho" : "etapa de perda"}</span>
+          )}
+        </div>
+        <input aria-label="Descrição curta" className={`campo mt-2 !py-2 text-sm ${aberta ? "ml-6 !w-[calc(100%-1.5rem)]" : ""}`} maxLength={80} placeholder="Descrição curta (opcional)" value={l.dica} onChange={(e) => mudar(l.chave, { dica: e.target.value })} />
+        {aberta && qtd(l.chave) > 0 && <div className="ml-6 mt-1.5 text-[0.7rem] text-faint">{qtd(l.chave)} {qtd(l.chave) === 1 ? "negócio" : "negócios"} nesta etapa</div>}
+      </div>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={aoFechar}>
+      <div className="dash max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-panel p-6 shadow-xl sm:rounded-3xl md:p-8" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-medium tracking-tight">Etapas do pipeline</h2>
+          <button type="button" onClick={aoFechar} aria-label="Fechar" className="text-2xl leading-none text-muted hover:text-ink">×</button>
+        </div>
+        <p className="mt-1 text-sm text-muted">Renomeie, reordene, adicione ou remova etapas. O percentual é a chance de fechar que o negócio recebe ao entrar na etapa.</p>
+
+        <form onSubmit={salvar} className="mt-5 flex flex-col gap-2.5">
+          {abertas.map(linha)}
+          <button type="button" onClick={adicionar} className="rounded-2xl border border-dashed border-line py-2.5 text-xs text-muted hover:border-ink hover:text-ink">+ Adicionar etapa</button>
+          <div className="mt-2 text-xs text-muted">Etapas finais (só mudam de nome)</div>
+          {fixas.map(linha)}
+
+          {erro && <p className="text-sm text-[#b3261e]" role="alert">{erro}</p>}
+          <div className="mt-3 flex gap-2">
+            <button className="botao" disabled={ocupado}>{ocupado ? "Salvando…" : "Salvar etapas"}</button>
+            <button type="button" className="botao claro" onClick={aoFechar}>Cancelar</button>
           </div>
         </form>
       </div>

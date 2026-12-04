@@ -1,10 +1,11 @@
 import { estudioAtual } from "@/lib/estudio";
-import Pipeline, { type Negocio } from "@/components/financeiro/Pipeline";
+import Pipeline, { type EtapaLinha, type Negocio } from "@/components/financeiro/Pipeline";
 import type { Categoria, Contato } from "@/components/financeiro/NovoLancamento";
 
 export default async function PipelinePagina() {
   const { supabase, estudio } = await estudioAtual();
-  const [negRes, catRes, contRes] = await Promise.all([
+  const [etRes, negRes, catRes, contRes] = await Promise.all([
+    supabase.from("fin_etapas").select("id, chave, nome, dica, prob, ordem, tipo").order("ordem"),
     supabase
       .from("fin_negocios")
       .select(
@@ -18,6 +19,7 @@ export default async function PipelinePagina() {
   return (
     <Pipeline
       tenantId={estudio.id}
+      etapas={(etRes.data ?? []) as EtapaLinha[]}
       negocios={(negRes.data ?? []) as unknown as Negocio[]}
       categorias={(catRes.data ?? []) as Categoria[]}
       contatos={(contRes.data ?? []) as Contato[]}
