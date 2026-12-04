@@ -80,7 +80,7 @@ const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monos
 // Regras próprias do site: fundo, fontes dos títulos e algumas peças.
 export const SITIO_CSS = `
 .sitio{background:var(--bg);color:var(--ink);font-family:var(--font-site),system-ui,sans-serif}
-.sitio a{color:inherit}
+.sitio a:not(.pilula):not(.botao){color:inherit}
 .sitio[data-fonte="classica"] :is(h1,h2,h3,.font-head){font-family:var(--font-display),Georgia,serif;font-style:normal;font-weight:500;letter-spacing:-0.03em;font-variation-settings:"SOFT" 0,"WONK" 0,"opsz" 144}
 .sitio[data-fonte="classica"] .fat{font-style:italic;font-weight:900;font-variation-settings:"SOFT" 100,"WONK" 0,"opsz" 144;letter-spacing:-0.02em}
 .sitio[data-fonte="mono"] :is(h1,h2,h3,.font-head){font-family:${MONO};font-style:normal;font-weight:500;letter-spacing:-0.05em}

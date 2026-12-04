@@ -131,7 +131,7 @@ export default function UploadArea({
             const c = `${pasta}/${item.id}_v.jpg`;
             const { error } = await supabase.storage
               .from("media")
-              .upload(c, v.preview, { contentType: "image/jpeg", upsert: true });
+              .upload(c, v.preview, { contentType: "image/jpeg", upsert: false });
             if (!error) {
               chavePreview = c;
               total += v.preview.size;
@@ -141,7 +141,7 @@ export default function UploadArea({
             const c = `${pasta}/${item.id}_m.jpg`;
             const { error } = await supabase.storage
               .from("media")
-              .upload(c, v.thumb, { contentType: "image/jpeg", upsert: true });
+              .upload(c, v.thumb, { contentType: "image/jpeg", upsert: false });
             if (!error) {
               chaveThumb = c;
               total += v.thumb.size;
