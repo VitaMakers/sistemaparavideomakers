@@ -20,6 +20,7 @@ export type Evento = {
   status: string;
   project_id: string | null;
   origem?: string;
+  html_link?: string | null;
 };
 
 type Projeto = { id: string; titulo: string };
@@ -293,6 +294,7 @@ export default function AgendaCliente({
   }
 
   const eventoDaFicha = ficha?.id ? eventos.find((e) => e.id === ficha.id) ?? null : null;
+  const ehGoogle = eventoDaFicha?.origem === "google";
   const nomeProjeto = (id: string | null) => projetos.find((p) => p.id === id)?.titulo ?? null;
 
   const linha = (e: Evento, mostrarDia: boolean) => {
@@ -499,7 +501,12 @@ export default function AgendaCliente({
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-head text-2xl">{ficha.id ? "Compromisso" : "Novo compromisso"}</h2>
+                <h2 className="flex flex-wrap items-center gap-2 font-head text-2xl">
+                  {ficha.id ? "Compromisso" : "Novo compromisso"}
+                  {ehGoogle && (
+                    <span className="rounded-full bg-panel-2 px-2.5 py-1 text-xs font-normal text-muted">Google Agenda</span>
+                  )}
+                </h2>
                 {eventoDaFicha && <p className="mt-1 text-sm text-muted">{quando(eventoDaFicha)}</p>}
               </div>
               <button type="button" onClick={() => setFicha(null)} className="botao claro !px-4" aria-label="Fechar">
@@ -507,7 +514,43 @@ export default function AgendaCliente({
               </button>
             </div>
 
-            {eventoDaFicha && (
+            {eventoDaFicha && ehGoogle && (
+              <div className="mt-5">
+                <dl className="grid gap-4 border-b border-line pb-5">
+                  {eventoDaFicha.local && (
+                    <div>
+                      <dt className="rotulo">Local</dt>
+                      <dd className="mt-1 whitespace-pre-wrap text-ink">{eventoDaFicha.local}</dd>
+                    </div>
+                  )}
+                  {eventoDaFicha.notas && (
+                    <div>
+                      <dt className="rotulo">Descrição</dt>
+                      <dd className="mt-1 whitespace-pre-wrap text-ink">{eventoDaFicha.notas}</dd>
+                    </div>
+                  )}
+                  {!eventoDaFicha.local && !eventoDaFicha.notas && (
+                    <p className="text-sm text-muted">Sem local ou descrição neste compromisso.</p>
+                  )}
+                </dl>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {eventoDaFicha.html_link && (
+                    <a href={eventoDaFicha.html_link} target="_blank" rel="noreferrer" className="botao">
+                      Abrir no Google Agenda
+                    </a>
+                  )}
+                  <button type="button" className="botao claro" onClick={() => baixarIcs(eventoDaFicha, estudioNome)}>
+                    Adicionar ao meu calendário
+                  </button>
+                </div>
+                <p className="mt-4 text-xs text-muted">
+                  Este compromisso vem do seu Google Agenda e é atualizado automaticamente. Para alterar ou apagar, edite no
+                  Google.
+                </p>
+              </div>
+            )}
+
+            {eventoDaFicha && !ehGoogle && (
               <div className="mt-5 flex flex-wrap gap-2 border-b border-line pb-5">
                 <a href={linkWhats(eventoDaFicha.cliente_whatsapp, mensagemLembrete(eventoDaFicha, estudioNome))} target="_blank" rel="noreferrer" className="botao">
                   Lembrar cliente no WhatsApp
@@ -543,6 +586,7 @@ export default function AgendaCliente({
               </div>
             )}
 
+            {!ehGoogle && (
             <form onSubmit={salvar} className="mt-5 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="rotulo" htmlFor="ev-titulo">O que é</label>
@@ -623,6 +667,7 @@ export default function AgendaCliente({
                 )}
               </div>
             </form>
+            )}
           </div>
         </div>
       )}

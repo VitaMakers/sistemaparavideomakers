@@ -62,6 +62,7 @@ export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle):
       fim,
       local: e.location ?? null,
       notas: e.description ?? null,
+      html_link: e.htmlLink ?? null,
       status: "marcado",
     });
   }
