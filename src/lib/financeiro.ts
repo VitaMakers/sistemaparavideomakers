@@ -54,6 +54,20 @@ export function nomeMes(p: Periodo) {
 }
 const mesDe = (iso: string) => iso.slice(0, 7); // "2026-10-05" -> "2026-10"
 
+// Fatia os lançamentos de um tipo por categoria (para rosca/legenda).
+export function fatiaCategoria(lancs: Lancamento[], tipo: "receita" | "despesa") {
+  const m = new Map<string, { nome: string; cor: string; total: number }>();
+  for (const l of lancs) {
+    if (l.tipo !== tipo) continue;
+    const c = catDe(l);
+    const nome = c?.nome ?? "Sem categoria";
+    const it = m.get(nome) ?? { nome, cor: c?.cor ?? "#9a938a", total: 0 };
+    it.total += l.valor_centavos;
+    m.set(nome, it);
+  }
+  return [...m.values()].sort((a, b) => b.total - a.total);
+}
+
 // ---------- números ----------
 const soma = (l: Lancamento[]) => l.reduce((n, x) => n + x.valor_centavos, 0);
 

@@ -12,12 +12,19 @@ export type Grupo = {
 
 export const GRUPOS: Grupo[] = [
   {
+    chave: "inicio",
+    label: "Início",
+    href: "/app",
+    rotas: ["/app"],
+    subs: [],
+  },
+  {
     chave: "galerias",
     label: "Galerias",
-    href: "/app",
-    rotas: ["/app", "/app/projeto", "/app/analises", "/app/lixeira"],
+    href: "/app/galerias",
+    rotas: ["/app/galerias", "/app/projeto", "/app/analises", "/app/lixeira"],
     subs: [
-      { href: "/app", label: "Galerias" },
+      { href: "/app/galerias", label: "Galerias" },
       { href: "/app/analises", label: "Análises" },
       { href: "/app/lixeira", label: "Lixeira" },
     ],

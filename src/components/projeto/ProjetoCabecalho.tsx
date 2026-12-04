@@ -114,7 +114,7 @@ export default function ProjetoCabecalho({
     <>
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0 flex-1">
-          <Link href="/app" className="border-b border-ink pb-0.5 text-sm text-ink">
+          <Link href="/app/galerias" className="border-b border-ink pb-0.5 text-sm text-ink">
             Voltar para galerias
           </Link>
 

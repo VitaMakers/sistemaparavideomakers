@@ -18,7 +18,7 @@ const guias: Guia[] = [
       "Se o trabalho for grande, separe os arquivos em pastas (por exemplo: cerimônia, festa).",
       "O que você apagar vai para a Lixeira, que fica no menu da sua conta, no canto de cima.",
     ],
-    ir: { href: "/app", texto: "Abrir Galerias" },
+    ir: { href: "/app/galerias", texto: "Abrir Galerias" },
   },
   {
     id: "publicar",
@@ -30,7 +30,7 @@ const guias: Guia[] = [
       "Copie o link e mande para o cliente pelo WhatsApp ou por e-mail.",
       "Para tirar a galeria do ar, basta desligar a publicação. O link para de abrir na hora.",
     ],
-    ir: { href: "/app", texto: "Abrir Galerias" },
+    ir: { href: "/app/galerias", texto: "Abrir Galerias" },
   },
   {
     id: "favoritas",
@@ -42,7 +42,7 @@ const guias: Guia[] = [
       "Publique e mande o link. O cliente marca as favoritas e envia a escolha.",
       "Quando ele enviar, você recebe um aviso no sininho e vê a lista de favoritas dentro da galeria.",
     ],
-    ir: { href: "/app", texto: "Abrir Galerias" },
+    ir: { href: "/app/galerias", texto: "Abrir Galerias" },
   },
   {
     id: "vender",

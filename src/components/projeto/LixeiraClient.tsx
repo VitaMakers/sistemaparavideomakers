@@ -108,7 +108,7 @@ export default function LixeiraClient({
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
-      <Link href="/app" className="border-b border-ink pb-0.5 text-sm text-ink">
+      <Link href="/app/galerias" className="border-b border-ink pb-0.5 text-sm text-ink">
         Voltar para galerias
       </Link>
       <div className="mt-6">
@@ -153,7 +153,7 @@ export default function LixeiraClient({
             Fotos e vídeos que você mandar para a lixeira dentro de uma galeria ficam aqui até você
             restaurar ou apagar de vez.
           </p>
-          <Link href="/app" className="pilula mt-7">
+          <Link href="/app/galerias" className="pilula mt-7">
             Ver galerias<i>↗</i>
           </Link>
         </div>

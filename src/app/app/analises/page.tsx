@@ -149,7 +149,7 @@ export default async function Analises({ searchParams }: { searchParams: Promise
             Os números aparecem aqui quando alguém abrir seu site, suas galerias, sua loja, suas histórias ou seu
             cartão. As visitas que você faz com a sua conta aberta não entram na conta.
           </p>
-          <Link href="/app" className="pilula mt-7">
+          <Link href="/app/galerias" className="pilula mt-7">
             Ir para as galerias<i>↗</i>
           </Link>
         </div>
