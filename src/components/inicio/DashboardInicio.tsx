@@ -15,6 +15,7 @@ export type EventoInicio = {
   fim: string | null;
   local: string | null;
   status: string;
+  cor?: string | null;
 };
 export type NotificacaoInicio = {
   id: string;
@@ -191,6 +192,8 @@ export default function DashboardInicio({
   const router = useRouter();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [semana, setSemana] = useState(0); // -1 a 4
+  const [calView, setCalView] = useState<"semana" | "mes">("semana");
+  const [calMes, setCalMes] = useState(0); // offset de meses a partir do atual
   const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]["chave"]>("mes");
 
   // ---- faixa do topo: como o dinheiro do mês se divide ----
@@ -225,6 +228,28 @@ export default function DashboardInicio({
     .map((e) => ({ e, idx: dias.findIndex((d) => d.chave === chaveDia(e.inicio)) }))
     .filter((x) => x.idx >= 0);
   const linhas = daSemana.slice(0, 4);
+
+  // ---- calendário do mês (opção do Dashboard) ----
+  const mref = new Date(base.getFullYear(), base.getMonth() + calMes, 1);
+  const mTitulo = (() => {
+    const s = mref.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  })();
+  const primeiroDS = mref.getDay();
+  const diasNoMes = new Date(mref.getFullYear(), mref.getMonth() + 1, 0).getDate();
+  const totalCel = Math.ceil((primeiroDS + diasNoMes) / 7) * 7;
+  const celulasMes = Array.from({ length: totalCel }, (_, i) => {
+    const d = new Date(mref.getFullYear(), mref.getMonth(), i - primeiroDS + 1);
+    return { chave: isoDia(d), num: d.getDate(), doMes: d.getMonth() === mref.getMonth() };
+  });
+  const eventosPorDia = (() => {
+    const m = new Map<string, EventoInicio[]>();
+    for (const e of eventos) {
+      const k = chaveDia(e.inicio);
+      m.set(k, [...(m.get(k) ?? []), e]);
+    }
+    return m;
+  })();
 
   // ---- cartões ----
   const maxMes = Math.max(1, ...fin.fluxo.map((f) => f.entradas));
@@ -439,14 +464,22 @@ export default function DashboardInicio({
           </Link>
         </div>
 
-        {/* Calendário da semana */}
+        {/* Calendário: semana ou mês */}
         <div className="dash-cartao lg:col-span-2">
-          <div className="flex items-center justify-between gap-2">
-            <button type="button" disabled={semana <= -1} onClick={() => setSemana((s) => s - 1)} className="whitespace-nowrap rounded-full border border-line bg-bg px-3 py-1.5 text-xs disabled:opacity-40">Semana passada</button>
-            <div className="text-sm text-muted">{tituloSemana}</div>
-            <button type="button" disabled={semana >= 4} onClick={() => setSemana((s) => s + 1)} className="whitespace-nowrap rounded-full border border-line bg-bg px-3 py-1.5 text-xs disabled:opacity-40">Próxima semana</button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-medium text-ink">{calView === "semana" ? tituloSemana : mTitulo}</div>
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-full border border-line p-0.5 text-xs">
+                <button type="button" onClick={() => setCalView("semana")} className={`rounded-full px-2.5 py-1 ${calView === "semana" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>Semana</button>
+                <button type="button" onClick={() => setCalView("mes")} className={`rounded-full px-2.5 py-1 ${calView === "mes" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>Mês</button>
+              </div>
+              <button type="button" disabled={calView === "semana" && semana <= -1} onClick={() => (calView === "semana" ? setSemana((s) => s - 1) : setCalMes((m) => m - 1))} className="rounded-full border border-line bg-bg px-2.5 py-1.5 text-xs disabled:opacity-40" aria-label="Anterior">←</button>
+              <button type="button" onClick={() => { setSemana(0); setCalMes(0); }} className="rounded-full border border-line bg-bg px-2.5 py-1.5 text-xs">Hoje</button>
+              <button type="button" disabled={calView === "semana" && semana >= 4} onClick={() => (calView === "semana" ? setSemana((s) => s + 1) : setCalMes((m) => m + 1))} className="rounded-full border border-line bg-bg px-2.5 py-1.5 text-xs disabled:opacity-40" aria-label="Próximo">→</button>
+            </div>
           </div>
 
+          {calView === "semana" && (
           <div className="relative mt-4">
             {/* colunas pontilhadas */}
             <div className="pointer-events-none absolute inset-0 grid grid-cols-[2.6rem_repeat(7,minmax(0,1fr))]">
@@ -474,8 +507,8 @@ export default function DashboardInicio({
                     <span className="text-[0.7rem] text-faint">{hora(e.inicio)}</span>
                     <Link
                       href="/app/agenda"
-                      style={{ gridColumn: `${inicio + 2} / span 3` }}
-                      className={`min-w-0 rounded-xl px-3 py-2 ${i % 2 === 0 ? "bg-ink text-bg" : "border border-line bg-panel"} ${e.status === "feito" ? "opacity-60" : ""}`}
+                      style={e.cor && e.status !== "feito" ? { gridColumn: `${inicio + 2} / span 3`, backgroundColor: e.cor, color: "#fff" } : { gridColumn: `${inicio + 2} / span 3` }}
+                      className={`min-w-0 rounded-xl px-3 py-2 ${e.cor && e.status !== "feito" ? "" : i % 2 === 0 ? "bg-ink text-bg" : "border border-line bg-panel"} ${e.status === "feito" ? "opacity-60" : ""}`}
                     >
                       <div className="truncate text-xs font-medium">{e.titulo}</div>
                       <div className="truncate text-[0.68rem] opacity-65">
@@ -490,6 +523,42 @@ export default function DashboardInicio({
               )}
             </div>
           </div>
+          )}
+
+          {calView === "mes" && (
+          <div className="mt-4">
+            <div className="grid grid-cols-7 text-center text-[0.65rem] uppercase tracking-wide text-muted">
+              {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((d) => (
+                <div key={d} className="pb-1">{d}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-line">
+              {celulasMes.map((c) => {
+                const doDia = eventosPorDia.get(c.chave) ?? [];
+                const ehHoje = c.chave === hojeISO;
+                return (
+                  <Link key={c.chave} href="/app/agenda" className={`min-h-[64px] bg-panel p-1 ${c.doMes ? "" : "opacity-45"}`}>
+                    <span className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[0.7rem] ${ehHoje ? "bg-accent font-semibold text-white" : "text-muted"}`}>{c.num}</span>
+                    <div className="mt-0.5 flex flex-col gap-0.5">
+                      {doDia.slice(0, 2).map((e) => (
+                        <span
+                          key={e.id}
+                          style={e.cor && e.status !== "feito" ? { backgroundColor: e.cor, color: "#fff" } : undefined}
+                          className={`block truncate rounded px-1 py-0.5 text-[0.6rem] ${
+                            e.cor && e.status !== "feito" ? "" : e.status === "feito" ? "bg-panel-2 text-muted line-through" : "bg-accent-soft text-ink"
+                          }`}
+                        >
+                          {e.titulo}
+                        </span>
+                      ))}
+                      {doDia.length > 2 && <span className="px-1 text-[0.6rem] text-muted">+{doDia.length - 2}</span>}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+          )}
         </div>
       </div>
 
