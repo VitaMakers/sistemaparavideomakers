@@ -13,7 +13,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const [{ data: eventos }, { data: projetos }, { data: conta }] = await Promise.all([
     supabase
       .from("eventos")
-      .select("id, titulo, cliente_nome, cliente_whatsapp, inicio, fim, local, notas, valor_centavos, status, project_id, origem, html_link")
+      .select("id, titulo, cliente_nome, cliente_whatsapp, inicio, fim, local, notas, valor_centavos, status, project_id, origem, html_link, google_sync_id")
       .order("inicio", { ascending: false })
       .limit(1000),
     supabase.from("projects").select("id, titulo").eq("arquivado", false).order("criado_em", { ascending: false }).limit(500),

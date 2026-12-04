@@ -21,7 +21,7 @@ export function syncVelha(conta: Pick<ContaGoogle, "ultima_sync">): boolean {
 }
 
 // Garante um access_token válido, renovando e salvando quando necessário.
-async function tokenValido(supabase: SupabaseClient, conta: ContaGoogle): Promise<string> {
+export async function tokenValido(supabase: SupabaseClient, conta: ContaGoogle): Promise<string> {
   const margem = 60000; // renova 1 min antes de expirar
   const valido = conta.access_token && conta.token_expira && new Date(conta.token_expira).getTime() - margem > Date.now();
   if (valido) return conta.access_token!;
@@ -51,6 +51,8 @@ export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle):
       cancelados.push(e.id);
       continue;
     }
+    // Evento que nasceu na Tona (empurrado por nós): não reimporta como "google".
+    if (e.extendedProperties?.private?.tonaId) continue;
     const { inicio, fim } = inicioFim(e);
     if (!inicio) continue;
     paraGravar.push({
