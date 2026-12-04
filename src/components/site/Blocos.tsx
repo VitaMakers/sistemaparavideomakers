@@ -24,7 +24,7 @@ function SoDono({ dono, children }: { dono: boolean; children: React.ReactNode }
 }
 
 function Botao({ texto, link, dados, branca }: { texto: string; link: string; dados: SiteDados; branca?: boolean }) {
-  const alvo = resolverLink(link, dados.estudio);
+  const alvo = resolverLink(link, dados.estudio, dados.base);
   if (!alvo || !texto.trim()) return null;
   const classe = `pilula${branca ? " branca" : ""}`;
   const dentro = <>{texto}<i>↗</i></>;
@@ -88,11 +88,11 @@ export function ListaDepoimentos({ dados, limite = 6 }: { dados: SiteDados; limi
   );
 }
 
-export function ListaPosts({ slug, posts }: { slug: string; posts: SitePagina[] }) {
+export function ListaPosts({ base, posts }: { base: string; posts: SitePagina[] }) {
   return (
     <div className="grid gap-x-4 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((p) => (
-        <Link key={p.slug} href={`/${slug}/blog/${p.slug}`} className="block">
+        <Link key={p.slug} href={`${base}/blog/${p.slug}`} className="block">
           {p.capa && (
             <span className="cartao-foto mb-4 aspect-[4/3]">
               <img src={urlMidia(p.capa)} alt="" loading="lazy" />
@@ -137,7 +137,6 @@ export function SecaoContato({ dados, titulo, texto }: { dados: SiteDados; titul
 }
 
 function Um({ b, dados, primeiro }: { b: Bloco; dados: SiteDados; primeiro: boolean }) {
-  const e = dados.estudio;
   switch (b.tipo) {
     case "capa": {
       const H = primeiro ? "h1" : "h2";
@@ -260,9 +259,9 @@ function Um({ b, dados, primeiro }: { b: Bloco; dados: SiteDados; primeiro: bool
         <section className={`${LARGO} ${SECAO}`}>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-12">
             <TituloSecao>{b.titulo || "Blog"}</TituloSecao>
-            <Link href={`/${e.slug}/blog`} className="sub text-[0.95rem]">Ver todos os posts</Link>
+            <Link href={`${dados.base}/blog`} className="sub text-[0.95rem]">Ver todos os posts</Link>
           </div>
-          <ListaPosts slug={e.slug} posts={posts} />
+          <ListaPosts base={dados.base} posts={posts} />
         </section>
       );
     }
@@ -273,11 +272,11 @@ function Um({ b, dados, primeiro }: { b: Bloco; dados: SiteDados; primeiro: bool
         <section className={`${LARGO} ${SECAO}`}>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-12">
             <TituloSecao>{b.titulo || "Loja"}</TituloSecao>
-            <Link href={`/${e.slug}/loja`} className="sub text-[0.95rem]">Ver a loja</Link>
+            <Link href={`${dados.base}/loja`} className="sub text-[0.95rem]">Ver a loja</Link>
           </div>
           <div className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {itens.map((p) => (
-              <Link key={p.id} href={`/${e.slug}/loja`} className="block">
+              <Link key={p.id} href={`${dados.base}/loja`} className="block">
                 <span className="cartao-foto aspect-square">
                   {p.imagem && <img src={urlMidia(p.imagem)} alt={p.nome} loading="lazy" />}
                 </span>

@@ -6,6 +6,8 @@ export type Estudio = {
   nome: string;
   slug: string;
   dominio: string | null;
+  dominio_verificado: boolean;
+  dominio_em: string | null;
   plano: string;
   storage_usado_bytes: number;
   logo_chave: string | null;

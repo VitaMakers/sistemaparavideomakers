@@ -31,7 +31,7 @@ export default async function LayoutDoSite({ children, params }: Props) {
   const dados = await abrirSite(slug);
   if (!dados) notFound();
   const e = dados.estudio;
-  const base = `/${e.slug}`;
+  const base = dados.base;
   const tema = nomeDoTema(e.tema);
 
   const itens: ItemMenu[] = [{ href: base, nome: "Início" }];

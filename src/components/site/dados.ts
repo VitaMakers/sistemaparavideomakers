@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -56,6 +57,9 @@ export type SiteHistoria = { slug: string; titulo: string; capa: string | null; 
 
 export type SiteDados = {
   dono: boolean;
+  // Começo dos links internos do site: "/slug" no domínio do sistema,
+  // ou "" quando o site está sendo servido no domínio próprio do estúdio.
+  base: string;
   estudio: SiteEstudio;
   paginas: SitePagina[];
   galerias: SiteGaleria[];
@@ -73,8 +77,11 @@ export const abrirSite = cache(async (slug: string): Promise<SiteDados | null> =
   if (error || !data) return null;
   const d = data as Partial<SiteDados>;
   if (!d.estudio) return null;
+  // No domínio próprio o site fica na raiz, então os links não levam o /slug.
+  const dominio = (await headers()).get("x-tona-dominio");
   return {
     dono: !!d.dono,
+    base: dominio ? "" : `/${d.estudio.slug}`,
     estudio: d.estudio,
     paginas: d.paginas ?? [],
     galerias: d.galerias ?? [],

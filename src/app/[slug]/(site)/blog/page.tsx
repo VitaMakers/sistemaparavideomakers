@@ -16,7 +16,7 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
       </h1>
       <div className="mt-10 md:mt-16">
         {posts.length ? (
-          <ListaPosts slug={dados.estudio.slug} posts={posts} />
+          <ListaPosts base={dados.base} posts={posts} />
         ) : (
           <p className="rounded-2xl bg-panel-2 px-6 py-10 text-center text-muted">Ainda não há posts publicados.</p>
         )}

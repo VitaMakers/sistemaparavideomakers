@@ -9,6 +9,7 @@ import { paraSlug, tamanho } from "@/lib/formato";
 import { pixCopiaECola } from "@/lib/pix";
 import { sair } from "@/app/app/ajustes/acoes";
 import { NOME_AVISO, TIPOS_AVISO, type TipoAviso } from "./avisos";
+import DominioCliente from "./DominioCliente";
 
 const RESERVADOS = ["app", "entrar", "g", "pedido", "avaliar", "api", "_next", "home", "favicon.ico", "favicon-ico", "next"];
 
@@ -17,6 +18,7 @@ const SECOES = [
   ["contato", "Contato e redes"],
   ["pix", "Pix"],
   ["buscadores", "Buscadores"],
+  ["dominio", "Domínio próprio"],
   ["juridico", "Jurídico"],
   ["integracoes", "Integrações"],
   ["avisos", "Avisos"],
@@ -427,6 +429,8 @@ export default function AjustesCliente({ estudio, email }: { estudio: Estudio; e
             </p>
           </div>
         </Secao>
+
+        <DominioCliente estudio={estudio} />
 
         <Secao
           id="juridico"

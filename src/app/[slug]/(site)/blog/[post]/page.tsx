@@ -35,7 +35,7 @@ export default async function Post({ params }: Props) {
       {!p.publicada && <AvisoRascunho texto="Este post ainda não está publicado." />}
       <header className="mx-auto w-full max-w-[1280px] px-5 pt-8 md:px-10 md:pt-14">
         <div className="mx-auto max-w-[760px]">
-          <Link href={`/${dados.estudio.slug}/blog`} className="text-sm text-muted hover:text-ink">← Blog</Link>
+          <Link href={`${dados.base}/blog`} className="text-sm text-muted hover:text-ink">← Blog</Link>
           <h1 className="mt-5 font-head text-[clamp(36px,5.4vw,80px)] leading-[0.98]">{p.titulo?.trim() || "Sem título"}</h1>
           <p className="mt-5 text-sm text-muted">{dataCurta(p.criado_em)}</p>
           {p.resumo?.trim() && <p className="mt-6 text-[1.2rem] leading-relaxed text-muted">{p.resumo}</p>}

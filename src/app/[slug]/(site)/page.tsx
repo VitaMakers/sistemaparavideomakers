@@ -34,7 +34,7 @@ export default async function Inicio({ params }: { params: Promise<{ slug: strin
   const nome = e.nome.trim() || "Estúdio";
   const n = Math.max(nome.length, 4);
   const tamanho = `clamp(44px, ${Math.min(26, 125 / n).toFixed(2)}vw, 340px)`;
-  const base = `/${e.slug}`;
+  const base = dados.base;
 
   return (
     <>

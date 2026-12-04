@@ -139,11 +139,11 @@ export const DESTINOS: { valor: string; nome: string }[] = [
 export function resolverLink(
   link: string,
   estudio: { slug: string; nome: string; whatsapp: string | null },
+  base = `/${estudio.slug}`,
 ): { href: string; externo: boolean } | null {
   const l = link.trim();
   if (!l) return null;
-  const base = `/${estudio.slug}`;
-  if (l === "inicio") return { href: base, externo: false };
+  if (l === "inicio") return { href: base || "/", externo: false };
   if (l === "contato" || l === "portfolio" || l === "blog" || l === "loja") return { href: `${base}/${l}`, externo: false };
   if (l === "whatsapp") {
     if (!estudio.whatsapp) return { href: `${base}/contato`, externo: false };

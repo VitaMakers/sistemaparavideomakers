@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Pagina({ params }: Props) {
   const { slug, pagina } = await params;
   const dados = await siteOuNada(slug);
-  if (pagina === "home") redirect(`/${dados.estudio.slug}`);
+  if (pagina === "home") redirect(dados.base || "/");
   const p = dados.paginas.find((x) => x.tipo === "pagina" && x.slug === pagina);
   if (!p) notFound();
   const blocos = lerBlocos(p.blocos);
