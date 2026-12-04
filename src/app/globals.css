@@ -55,3 +55,24 @@ body {
 .pilula.clara { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .pilula.clara > i { background: var(--ink); color: var(--bg); }
 .olho { font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+
+/* ---- Peças de formulário e painel, usadas em todas as telas de dentro ---- */
+.campo { width: 100%; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); padding: 11px 14px; font-size: 15px; color: var(--ink); outline: none; transition: border-color .15s; }
+.campo:focus { border-color: var(--ink); }
+.campo::placeholder { color: var(--faint); }
+textarea.campo { min-height: 110px; resize: vertical; line-height: 1.5; }
+.rotulo { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.quadro { border-radius: 24px; border: 1px solid var(--line); background: var(--panel); padding: 24px; }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; padding: 10px 20px; transition: opacity .15s; }
+.botao:hover { opacity: .88; }
+.botao:disabled { opacity: .45; cursor: not-allowed; }
+.botao.claro { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.botao.claro:hover { box-shadow: inset 0 0 0 1px var(--ink); opacity: 1; }
+.botao.perigo { background: transparent; color: #b3261e; box-shadow: inset 0 0 0 1px #e7c4c0; }
+.etiqueta { display: inline-flex; align-items: center; border-radius: 99px; background: var(--panel-2); padding: 3px 11px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.etiqueta.ok { background: #e3efe2; color: #2f6a35; }
+.etiqueta.alerta { background: var(--accent-soft); color: var(--accent); }
+.chave { position: relative; display: inline-block; width: 44px; height: 26px; flex: none; border-radius: 99px; background: var(--line); transition: background .15s; cursor: pointer; }
+.chave::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 99px; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.chave[aria-checked="true"] { background: var(--ink); }
+.chave[aria-checked="true"]::after { transform: translateX(18px); }
