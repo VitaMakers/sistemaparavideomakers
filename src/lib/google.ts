@@ -14,8 +14,12 @@ const SCOPES = [
   "https://www.googleapis.com/auth/userinfo.email",
 ];
 
+// Lê as credenciais sem espaços/quebras de linha invisíveis que entram ao copiar.
+const clientId = () => (process.env.GOOGLE_CLIENT_ID ?? "").trim();
+const clientSecret = () => (process.env.GOOGLE_CLIENT_SECRET ?? "").trim();
+
 export function googleConfigurado() {
-  return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  return !!(clientId() && clientSecret());
 }
 
 // O endereço de retorno precisa bater exatamente com o cadastrado no Google.
@@ -25,7 +29,7 @@ export function redirectUri(origem: string) {
 
 export function urlConsentimento(origem: string, state: string) {
   const p = new URLSearchParams({
-    client_id: process.env.GOOGLE_CLIENT_ID!,
+    client_id: clientId(),
     redirect_uri: redirectUri(origem),
     response_type: "code",
     scope: SCOPES.join(" "),
@@ -45,8 +49,8 @@ export async function trocarCodigo(code: string, origem: string): Promise<Tokens
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code,
-      client_id: process.env.GOOGLE_CLIENT_ID!,
-      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      client_id: clientId(),
+      client_secret: clientSecret(),
       redirect_uri: redirectUri(origem),
       grant_type: "authorization_code",
     }),
@@ -61,8 +65,8 @@ export async function renovarToken(refresh_token: string): Promise<Tokens> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       refresh_token,
-      client_id: process.env.GOOGLE_CLIENT_ID!,
-      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      client_id: clientId(),
+      client_secret: clientSecret(),
       grant_type: "refresh_token",
     }),
   });
