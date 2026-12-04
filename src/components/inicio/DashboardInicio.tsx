@@ -167,7 +167,7 @@ const PERIODOS = [
 ] as const;
 
 export default function DashboardInicio({
-  nome, hojeISO, topo, fin, eventos, notificacoes, naoLidas, receberLista, receberQtd, pagarLista, pagarQtd, proximos7,
+  nome, hojeISO, topo, fin, eventos, notificacoes, naoLidas, receberLista, receberQtd, pagarLista, pagarQtd, proximos7, pipeline,
 }: {
   tenantId: string;
   nome: string;
@@ -186,6 +186,7 @@ export default function DashboardInicio({
   pagarLista: ItemLista[];
   pagarQtd: number;
   proximos7: { rotulo: string; hoje: boolean; valor: number }[];
+  pipeline: { qtd: number; valor: number };
 }) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -427,6 +428,9 @@ export default function DashboardInicio({
         <div className="dash-cartao !py-2">
           <Lista titulo="A receber em aberto" qtd={receberQtd} itens={receberLista} href="/app/financeiro/receber" aberto cor={ACENTO} />
           <Lista titulo="Contas a pagar" qtd={pagarQtd} itens={pagarLista} href="/app/financeiro/pagar" cor={TINTA} />
+          <Link href="/app/financeiro/pipeline" className="flex items-center gap-2.5 border-b border-dashed border-line py-3 text-sm hover:opacity-70">
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#3b6ea5" }} /><span className="flex-1">Pipeline de vendas</span><span className="text-xs text-faint">{pipeline.qtd} · {curto(pipeline.valor)}</span><span className="text-xs text-muted">›</span>
+          </Link>
           <Link href="/app/galerias" className="flex items-center gap-2.5 border-b border-dashed border-line py-3 text-sm hover:opacity-70">
             <span className="h-1.5 w-1.5 rounded-full bg-faint" /><span className="flex-1">Galerias</span><span className="text-xs text-faint">{topo.galerias}</span><span className="text-xs text-muted">›</span>
           </Link>

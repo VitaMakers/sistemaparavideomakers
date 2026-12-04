@@ -28,7 +28,7 @@ export default async function Inicio() {
   const agendaAte = new Date(seg.getTime() + 35 * 86400000).toISOString();
   const ha30 = new Date(agora.getTime() - 30 * 86400000).toISOString();
 
-  const [janelaRes, abertoRes, eventosRes, atvRes, naoLidasRes, galerias, noAr, fotos, clientes, visitas] =
+  const [janelaRes, abertoRes, eventosRes, atvRes, naoLidasRes, galerias, noAr, fotos, clientes, visitas, negRes] =
     await Promise.all([
       supabase.from("fin_lancamentos").select(SELECT_FIN).gte("competencia", de).lte("competencia", ate),
       supabase.from("fin_lancamentos").select(SELECT_FIN).eq("tipo", "receita").eq("pago", false),
@@ -47,6 +47,7 @@ export default async function Inicio() {
       supabase.from("assets").select("id", { count: "exact", head: true }).is("excluido_em", null),
       supabase.from("fin_contatos").select("id", { count: "exact", head: true }).eq("tipo", "cliente"),
       supabase.from("visitas").select("id", { count: "exact", head: true }).gte("criado_em", ha30),
+      supabase.from("fin_negocios").select("valor_centavos").not("etapa", "in", "(ganho,perdido)"),
     ]);
 
   const janela = (janelaRes.data ?? []) as unknown as Lancamento[];
@@ -87,6 +88,10 @@ export default async function Inicio() {
       pagarLista={pagarLista}
       pagarQtd={pagarAberto.length}
       proximos7={proximos7}
+      pipeline={{
+        qtd: (negRes.data ?? []).length,
+        valor: (negRes.data ?? []).reduce((n, x) => n + Number(x.valor_centavos), 0),
+      }}
       tenantId={estudio.id}
       nome={estudio.nome}
       hojeISO={hojeISO}
