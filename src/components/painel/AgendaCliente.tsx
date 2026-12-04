@@ -21,6 +21,7 @@ export type Evento = {
   project_id: string | null;
   origem?: string;
   html_link?: string | null;
+  google_sync_id?: string | null;
 };
 
 type Projeto = { id: string; titulo: string };
@@ -232,6 +233,19 @@ export default function AgendaCliente({
     setMes({ ano: h.getFullYear(), mes: h.getMonth() });
   };
 
+  // Reflete no Google Agenda (se conectado). Silencioso: não trava a tela.
+  async function empurrarGoogle(body: { id?: string; apagar?: string }) {
+    try {
+      await fetch("/api/google/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      // Sem internet ou Google fora do ar: o compromisso já está salvo na Tona.
+    }
+  }
+
   const abrir = (f: Ficha) => {
     setErro("");
     setFicha(f);
@@ -268,11 +282,27 @@ export default function AgendaCliente({
     setSalvando(true);
     setErro("");
     const supabase = createClient();
-    const { error } = ficha.id
-      ? await supabase.from("eventos").update(dados).eq("id", ficha.id)
-      : await supabase.from("eventos").insert({ ...dados, tenant_id: estudioId });
+    let idEvento: string | null = ficha.id;
+    if (ficha.id) {
+      const { error } = await supabase.from("eventos").update(dados).eq("id", ficha.id);
+      if (error) {
+        setSalvando(false);
+        return setErro("Não foi possível salvar. Confira sua internet e tente de novo.");
+      }
+    } else {
+      const { data: novo, error } = await supabase
+        .from("eventos")
+        .insert({ ...dados, tenant_id: estudioId })
+        .select("id")
+        .single();
+      if (error) {
+        setSalvando(false);
+        return setErro("Não foi possível salvar. Confira sua internet e tente de novo.");
+      }
+      idEvento = novo?.id ?? null;
+    }
     setSalvando(false);
-    if (error) return setErro("Não foi possível salvar. Confira sua internet e tente de novo.");
+    if (idEvento) empurrarGoogle({ id: idEvento }); // reflete no Google, se conectado
     setMes({ ano: inicio.getFullYear(), mes: inicio.getMonth() });
     setFicha(null);
     router.refresh();
@@ -282,13 +312,16 @@ export default function AgendaCliente({
     const { error } = await createClient().from("eventos").update({ status }).eq("id", id);
     if (error) return alert("Não foi possível atualizar. Tente de novo.");
     setFicha((f) => (f && f.id === id ? { ...f, status } : f));
+    empurrarGoogle({ id }); // cancelar tira do Google; reativar devolve
     router.refresh();
   }
 
   async function apagar(id: string) {
     if (!confirm("Apagar este compromisso? Não dá para desfazer.")) return;
+    const gid = eventos.find((e) => e.id === id)?.google_sync_id ?? null;
     const { error } = await createClient().from("eventos").delete().eq("id", id);
     if (error) return setErro("Não foi possível apagar. Tente de novo.");
+    if (gid) empurrarGoogle({ apagar: gid }); // some também do Google
     setFicha(null);
     router.refresh();
   }

@@ -94,7 +94,69 @@ export type EventoGoogle = {
   htmlLink?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
+  extendedProperties?: { private?: Record<string, string>; shared?: Record<string, string> };
 };
+
+// Compromisso da Tona no formato que o Google entende.
+export type CompromissoTona = {
+  tonaId: string;
+  titulo: string;
+  local?: string | null;
+  notas?: string | null;
+  inicio: string; // ISO
+  fim?: string | null; // ISO
+};
+
+function corpoParaGoogle(c: CompromissoTona) {
+  const fim = c.fim ?? new Date(new Date(c.inicio).getTime() + 60 * 60 * 1000).toISOString();
+  return {
+    summary: c.titulo,
+    location: c.local || undefined,
+    description: c.notas || undefined,
+    start: { dateTime: c.inicio },
+    end: { dateTime: fim },
+    // Marca que o evento nasceu na Tona, para a sincronização não reimportá-lo.
+    extendedProperties: { private: { tonaId: c.tonaId } },
+  };
+}
+
+type EventoSalvo = { id: string; htmlLink?: string };
+
+export async function criarEvento(access_token: string, calendarId: string, c: CompromissoTona): Promise<EventoSalvo> {
+  const r = await fetch(`${API}/calendars/${encodeURIComponent(calendarId)}/events`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(corpoParaGoogle(c)),
+  });
+  if (!r.ok) throw new Error(`criar evento falhou: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+// Atualiza; devolve null se o evento não existe mais lá (apagado no Google).
+export async function atualizarEvento(
+  access_token: string,
+  calendarId: string,
+  googleId: string,
+  c: CompromissoTona,
+): Promise<EventoSalvo | null> {
+  const r = await fetch(`${API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(googleId)}`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(corpoParaGoogle(c)),
+  });
+  if (r.status === 404 || r.status === 410) return null;
+  if (!r.ok) throw new Error(`atualizar evento falhou: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+export async function apagarEvento(access_token: string, calendarId: string, googleId: string) {
+  const r = await fetch(`${API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(googleId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${access_token}` },
+  });
+  // 404/410 = já não existe lá; seguimos.
+  if (!r.ok && r.status !== 404 && r.status !== 410) throw new Error(`apagar evento falhou: ${r.status} ${await r.text()}`);
+}
 
 export async function listarEventos(
   access_token: string,
