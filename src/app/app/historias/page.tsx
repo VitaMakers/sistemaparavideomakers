@@ -45,7 +45,7 @@ export default async function Historias() {
             <div className="font-head text-2xl">Nenhuma história ainda</div>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
               Uma história é uma sequência de fotos e vídeos na vertical, que o cliente assiste no celular como nos
-              stories. Sirva para entregar a cobertura de um evento ou para divulgar o seu trabalho.
+              stories. Serve para entregar a cobertura de um evento ou para divulgar o seu trabalho.
             </p>
           </div>
           <NovaHistoria estudioId={estudio.id} abertoDeInicio />

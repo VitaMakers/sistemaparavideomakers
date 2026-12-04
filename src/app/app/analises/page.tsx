@@ -90,12 +90,12 @@ export default async function Analises({ searchParams }: { searchParams: Promise
 
   type Pedido = { status: string; total_centavos: number; criado_em: string; pago_em: string | null };
   const listaPedidos = (pedidos.data ?? []) as Pedido[];
-  const feitos = listaPedidos.filter((p) => p.criado_em >= desde || new Date(p.criado_em).getTime() >= new Date(desde).getTime());
+  const inicioMs = new Date(desde).getTime();
   const pagos = listaPedidos.filter(
-    (p) => p.status === "pago" && new Date(p.pago_em ?? p.criado_em).getTime() >= new Date(desde).getTime(),
+    (p) => p.status === "pago" && new Date(p.pago_em ?? p.criado_em).getTime() >= inicioMs,
   );
   const recebido = pagos.reduce((s, p) => s + (p.total_centavos ?? 0), 0);
-  const nPedidos = feitos.filter((p) => new Date(p.criado_em).getTime() >= new Date(desde).getTime()).length;
+  const nPedidos = listaPedidos.filter((p) => new Date(p.criado_em).getTime() >= inicioMs).length;
 
   const resumo = [
     { rotulo: "Visitas", valor: total.toLocaleString("pt-BR") },
