@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { urlMidia } from "@/lib/midia";
@@ -451,9 +452,9 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             Você está vendo como o cliente vê.
             {!dados.publicada && " Esta galeria ainda não foi publicada: só você consegue abrir."}
           </span>
-          <a href="/app" className="underline">
+          <Link href="/app" className="underline">
             Voltar ao painel
-          </a>
+          </Link>
         </div>
       )}
 

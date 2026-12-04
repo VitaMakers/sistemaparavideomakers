@@ -447,7 +447,7 @@ begin
       'email', t.email_contato, 'whatsapp', t.whatsapp, 'instagram', t.instagram, 'facebook', t.facebook,
       'youtube', t.youtube, 'tiktok', t.tiktok, 'tema', t.tema, 'cor', t.cor_destaque, 'fonte', t.fonte,
       'seo_titulo', t.seo_titulo, 'seo_descricao', t.seo_descricao,
-      'tem_termos', t.termos is not null, 'tem_privacidade', t.privacidade is not null,
+      'tem_termos', coalesce(trim(t.termos), '') <> '', 'tem_privacidade', coalesce(trim(t.privacidade), '') <> '',
       'tem_pix', t.pix_chave is not null, 'cartao', t.cartao, 'integracoes', t.integracoes),
     'paginas', coalesce((select jsonb_agg(jsonb_build_object(
                   'slug', s.slug, 'titulo', s.titulo, 'tipo', s.tipo, 'no_menu', s.no_menu, 'ordem', s.ordem,

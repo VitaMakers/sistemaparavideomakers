@@ -166,9 +166,9 @@ export default function PainelSite({
     });
   }
 
-  function Linha({ p, i, ordenavel }: { p: PaginaDoSite; i: number; ordenavel: boolean }) {
+  function linha(p: PaginaDoSite, i: number, ordenavel: boolean) {
     return (
-      <li className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
+      <li key={p.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
         <div className="min-w-0 flex-1 basis-56">
           <Link href={`/app/site/${p.id}`} className="block truncate text-[1.05rem] font-medium hover:underline">
             {p.titulo || "Sem título"}
@@ -262,7 +262,7 @@ export default function PainelSite({
 
           {comuns.length ? (
             <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-              {comuns.map((p, i) => <Linha key={p.id} p={p} i={i} ordenavel />)}
+              {comuns.map((p, i) => linha(p, i, true))}
             </ul>
           ) : (
             <p className="rounded-2xl bg-panel-2 px-6 py-8 text-center text-muted">
@@ -278,7 +278,7 @@ export default function PainelSite({
           {posts.length ? (
             <>
               <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-                {posts.map((p, i) => <Linha key={p.id} p={p} i={i} ordenavel={false} />)}
+                {posts.map((p, i) => linha(p, i, false))}
               </ul>
               <p className="text-sm text-muted">No site, os posts aparecem do mais novo para o mais antigo.</p>
             </>
