@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { corDoCalendario, inicioFim, listarAgendas, listarCoresEvento, listarEventos, renovarToken, type EventoGoogle } from "./google";
+import { coresDeEvento, corDoCalendario, inicioFim, listarAgendas, listarEventos, renovarToken, type EventoGoogle } from "./google";
 
 export type ContaGoogle = {
   tenant_id: string;
@@ -45,7 +45,8 @@ export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle):
   const timeMin = new Date(agora - 180 * 86400000).toISOString();
   const timeMax = new Date(agora + 730 * 86400000).toISOString();
 
-  const [agendas, cores] = await Promise.all([listarAgendas(access), listarCoresEvento(access)]);
+  const agendas = await listarAgendas(access);
+  const cores = coresDeEvento();
   // Sem o escopo de leitura ainda (conta antiga): cai para a agenda principal.
   const listaAgendas = agendas.length
     ? agendas

@@ -139,19 +139,25 @@ export async function corDoCalendario(access_token: string, calendarId: string):
   }
 }
 
-// Paleta de cores de evento do Google: { colorId: "#hex" }. Funciona com o
-// escopo de eventos; se falhar, devolve vazio (os eventos ficam sem cor).
-export async function listarCoresEvento(access_token: string): Promise<Record<string, string>> {
-  try {
-    const r = await fetch(`${API}/colors`, { headers: { Authorization: `Bearer ${access_token}` } });
-    if (!r.ok) return {};
-    const j = (await r.json()) as { event?: Record<string, { background?: string }> };
-    const mapa: Record<string, string> = {};
-    for (const [k, v] of Object.entries(j.event ?? {})) if (v.background) mapa[k] = v.background;
-    return mapa;
-  } catch {
-    return {};
-  }
+// Paleta de cores de evento do Google por colorId. A API /colors devolve os
+// tons "clássicos" (mais claros), mas a tela do Google Agenda usa os tons
+// "modernos" (mais fortes). Usamos os modernos para ficar idêntico à tela.
+const CORES_EVENTO_GOOGLE: Record<string, string> = {
+  "1": "#7986cb", // Lavanda
+  "2": "#33b679", // Sálvia
+  "3": "#8e24aa", // Uva
+  "4": "#e67c73", // Flamingo
+  "5": "#f6bf26", // Banana
+  "6": "#f4511e", // Tangerina
+  "7": "#039be5", // Pavão
+  "8": "#616161", // Grafite
+  "9": "#3f51b5", // Mirtilo
+  "10": "#0b8043", // Manjericão
+  "11": "#d50000", // Tomate
+};
+
+export function coresDeEvento(): Record<string, string> {
+  return CORES_EVENTO_GOOGLE;
 }
 
 // Compromisso da Tona no formato que o Google entende.

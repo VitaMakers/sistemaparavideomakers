@@ -3,7 +3,7 @@ import { updateSession } from "@/lib/supabase/middleware";
 
 // Primeiros pedaços de caminho que NÃO são o site de um estúdio:
 // são partes compartilhadas do sistema e funcionam igual em qualquer domínio.
-const GLOBAIS = new Set(["app", "entrar", "g", "pedido", "avaliar", "api", "_next", "home", "favicon.ico"]);
+const GLOBAIS = new Set(["app", "entrar", "g", "pedido", "avaliar", "api", "_next", "home", "privacidade", "termos", "favicon.ico"]);
 
 // Hosts do próprio sistema (não são domínio próprio de ninguém).
 function ehHostDoApp(host: string): boolean {
