@@ -21,7 +21,7 @@ export default async function Agenda() {
   ]);
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
+    <div className="dash mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
       <AgendaCliente
         estudioId={estudio.id}
         estudioNome={estudio.nome}

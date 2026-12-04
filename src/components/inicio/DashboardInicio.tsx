@@ -40,12 +40,12 @@ const venc = (iso: string) =>
 
 // "R$ 769 mil", "R$ 1,2 mi" — para os números grandes.
 function curto(centavos: number): string {
-  const v = centavos / 100;
-  const abs = Math.abs(v);
+  const v = Math.abs(centavos) / 100;
+  const sinal = centavos < 0 ? "−" : "";
   const f = (n: number, d: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: d });
-  if (abs >= 1e6) return `R$ ${f(v / 1e6, 2)} mi`;
-  if (abs >= 1e4) return `R$ ${f(v / 1e3, 1)} mil`;
-  return `R$ ${f(v, 0)}`;
+  if (v >= 1e6) return `${sinal}R$ ${f(v / 1e6, 2)} mi`;
+  if (v >= 1e4) return `${sinal}R$ ${f(v / 1e3, 1)} mil`;
+  return `${sinal}R$ ${f(v, 0)}`;
 }
 
 function relativo(iso: string): string {

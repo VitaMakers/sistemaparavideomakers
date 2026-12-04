@@ -8,7 +8,7 @@ export default async function PipelinePagina() {
     supabase
       .from("fin_negocios")
       .select(
-        "id, titulo, contato_id, categoria_id, valor_centavos, etapa, probabilidade, previsao, proxima_acao, proxima_acao_em, observacao, lancamento_id, fechado_em, criado_em, contato:fin_contatos(nome)",
+        "id, titulo, contato_id, categoria_id, valor_centavos, etapa, probabilidade, previsao, proxima_acao, proxima_acao_em, observacao, lancamento_id, fechado_em, criado_em, maior_etapa, contato:fin_contatos(nome)",
       )
       .order("criado_em", { ascending: false })
       .limit(400),
