@@ -1,0 +1,228 @@
+// Cálculos do financeiro. Recebe os lançamentos e devolve os números da
+// visão geral: receita recebida, a receber, despesas, lucro, fluxo etc.
+
+export type Periodo = { ano: number; mes: number }; // mes: 1-12
+
+export type CategoriaRef = { nome: string; grupo: string | null; cor: string } | null;
+export type ContatoRef = { nome: string } | null;
+
+export type Lancamento = {
+  id: string;
+  tipo: "receita" | "despesa";
+  descricao: string;
+  valor_centavos: number;
+  vencimento: string;
+  competencia: string;
+  pago: boolean;
+  pago_em: string | null;
+  recorrente: boolean;
+  categoria_id: string | null;
+  contato_id: string | null;
+  categoria: CategoriaRef | CategoriaRef[];
+  contato: ContatoRef | ContatoRef[];
+};
+
+const um = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+export const catDe = (l: Lancamento) => um(l.categoria);
+export const contatoDe = (l: Lancamento) => um(l.contato);
+
+// ---------- período ----------
+export function periodoAtual(): Periodo {
+  const d = new Date();
+  return { ano: d.getFullYear(), mes: d.getMonth() + 1 };
+}
+export function parsePeriodo(s?: string | null): Periodo {
+  if (s && /^\d{4}-\d{2}$/.test(s)) {
+    const [a, m] = s.split("-").map(Number);
+    if (m >= 1 && m <= 12) return { ano: a, mes: m };
+  }
+  return periodoAtual();
+}
+export const periodoISO = (p: Periodo) => `${p.ano}-${String(p.mes).padStart(2, "0")}`;
+export const inicioMes = (p: Periodo) => `${periodoISO(p)}-01`;
+export function fimMes(p: Periodo) {
+  const dias = new Date(p.ano, p.mes, 0).getDate();
+  return `${periodoISO(p)}-${String(dias).padStart(2, "0")}`;
+}
+export function desloca(p: Periodo, n: number): Periodo {
+  const d = new Date(p.ano, p.mes - 1 + n, 1);
+  return { ano: d.getFullYear(), mes: d.getMonth() + 1 };
+}
+export function nomeMes(p: Periodo) {
+  const s = new Date(p.ano, p.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+const mesDe = (iso: string) => iso.slice(0, 7); // "2026-10-05" -> "2026-10"
+
+// ---------- números ----------
+const soma = (l: Lancamento[]) => l.reduce((n, x) => n + x.valor_centavos, 0);
+
+export type ItemCategoria = { nome: string; cor: string; total: number; pago: number; aPagar: number };
+export type GrupoCategoria = { grupo: string; rotulo: string; total: number; pago: number; aPagar: number; itens: ItemCategoria[] };
+export type BarraMes = { rotulo: string; atual: boolean; entradas: number; saidas: number; saldo: number };
+export type LucroCliente = { nome: string; receita: number; custo: number; lucro: number };
+
+export type VisaoGeral = {
+  receitaRecebida: number;
+  aReceber: number;
+  aReceberQtd: number;
+  despesaPaga: number;
+  despesaFixaPaga: number;
+  despesaVariavelPaga: number;
+  aPagar: number;
+  aPagarQtd: number;
+  lucroRealizado: number;
+  margem: number;
+  lucroProjetado: number;
+  saldo: number;
+  receitaRecorrente: number;
+  ticketMedio: number;
+  clientesNoPeriodo: number;
+  inadimplenciaPct: number;
+  vencidoValor: number;
+  emAbertoQtd: number;
+  proximoReceberDias: number | null;
+  proximoPagarDias: number | null;
+  fluxo: BarraMes[];
+  despesasPorCategoria: GrupoCategoria[];
+  lucroPorCliente: LucroCliente[];
+};
+
+const diasAte = (iso: string) => {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const d = new Date(iso + "T00:00:00");
+  return Math.round((d.getTime() - hoje.getTime()) / 86400000);
+};
+
+// `janela` = lançamentos dos últimos 6 meses (para o gráfico).
+// `aberto`  = todas as receitas ainda não pagas (para a inadimplência global).
+export function calcularVisaoGeral(janela: Lancamento[], aberto: Lancamento[], p: Periodo): VisaoGeral {
+  const alvo = periodoISO(p);
+  const doMes = janela.filter((l) => mesDe(l.competencia) === alvo);
+
+  const receitas = doMes.filter((l) => l.tipo === "receita");
+  const despesas = doMes.filter((l) => l.tipo === "despesa");
+
+  const receitaRecebida = soma(receitas.filter((l) => l.pago));
+  const aReceberLista = receitas.filter((l) => !l.pago);
+  const aReceber = soma(aReceberLista);
+
+  const despesaPaga = soma(despesas.filter((l) => l.pago));
+  const despesaFixaPaga = soma(despesas.filter((l) => l.pago && catDe(l)?.grupo === "fixa"));
+  const despesaVariavelPaga = despesaPaga - despesaFixaPaga;
+  const aPagarLista = despesas.filter((l) => !l.pago);
+  const aPagar = soma(aPagarLista);
+
+  const lucroRealizado = receitaRecebida - despesaPaga;
+  const margem = receitaRecebida > 0 ? Math.round((lucroRealizado / receitaRecebida) * 100) : 0;
+  const lucroProjetado = receitaRecebida + aReceber - (despesaPaga + aPagar);
+  const saldo = aReceber - aPagar;
+
+  const receitaRecorrente = soma(receitas.filter((l) => l.recorrente));
+
+  const clientes = new Set(receitas.filter((l) => l.pago && l.contato_id).map((l) => l.contato_id));
+  const clientesNoPeriodo = clientes.size;
+  const ticketMedio = clientesNoPeriodo > 0 ? Math.round(receitaRecebida / clientesNoPeriodo) : 0;
+
+  // Inadimplência: sobre todas as receitas em aberto, não só as do mês.
+  const totalAberto = soma(aberto);
+  const vencidas = aberto.filter((l) => diasAte(l.vencimento) < 0);
+  const vencidoValor = soma(vencidas);
+  const inadimplenciaPct = totalAberto > 0 ? Math.round((vencidoValor / totalAberto) * 100) : 0;
+  const emAbertoQtd = aberto.length;
+
+  const proxReceber = aReceberLista.map((l) => diasAte(l.vencimento)).sort((a, b) => a - b)[0];
+  const proxPagar = aPagarLista.map((l) => diasAte(l.vencimento)).sort((a, b) => a - b)[0];
+
+  // Fluxo dos últimos 6 meses.
+  const fluxo: BarraMes[] = [];
+  for (let i = 5; i >= 0; i--) {
+    const pm = desloca(p, -i);
+    const chave = periodoISO(pm);
+    const doMesM = janela.filter((l) => mesDe(l.competencia) === chave);
+    const entradas = soma(doMesM.filter((l) => l.tipo === "receita"));
+    const saidas = soma(doMesM.filter((l) => l.tipo === "despesa"));
+    fluxo.push({
+      rotulo: new Date(pm.ano, pm.mes - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
+      atual: i === 0,
+      entradas,
+      saidas,
+      saldo: entradas - saidas,
+    });
+  }
+
+  // Despesas por categoria, agrupadas em fixa/variável.
+  const porGrupo: Record<string, GrupoCategoria> = {
+    fixa: { grupo: "fixa", rotulo: "Despesas fixas", total: 0, pago: 0, aPagar: 0, itens: [] },
+    variavel: { grupo: "variavel", rotulo: "Despesas variáveis", total: 0, pago: 0, aPagar: 0, itens: [] },
+  };
+  const mapaCat = new Map<string, ItemCategoria & { grupo: string }>();
+  for (const l of despesas) {
+    const c = catDe(l);
+    const grupo = c?.grupo === "fixa" ? "fixa" : "variavel";
+    const nome = c?.nome ?? "Sem categoria";
+    const chave = `${grupo}·${nome}`;
+    let item = mapaCat.get(chave);
+    if (!item) {
+      item = { nome, cor: c?.cor ?? "#9a938a", total: 0, pago: 0, aPagar: 0, grupo };
+      mapaCat.set(chave, item);
+    }
+    item.total += l.valor_centavos;
+    if (l.pago) item.pago += l.valor_centavos;
+    else item.aPagar += l.valor_centavos;
+  }
+  for (const item of mapaCat.values()) {
+    const g = porGrupo[item.grupo];
+    g.total += item.total;
+    g.pago += item.pago;
+    g.aPagar += item.aPagar;
+    g.itens.push({ nome: item.nome, cor: item.cor, total: item.total, pago: item.pago, aPagar: item.aPagar });
+  }
+  for (const g of Object.values(porGrupo)) g.itens.sort((a, b) => b.total - a.total);
+  const despesasPorCategoria = [porGrupo.fixa, porGrupo.variavel].filter((g) => g.itens.length > 0);
+
+  // Lucro por cliente (receita − despesas vinculadas ao mesmo contato).
+  const porCliente = new Map<string, LucroCliente>();
+  for (const l of doMes) {
+    const contato = contatoDe(l);
+    if (!l.contato_id || !contato) continue;
+    let r = porCliente.get(l.contato_id);
+    if (!r) {
+      r = { nome: contato.nome, receita: 0, custo: 0, lucro: 0 };
+      porCliente.set(l.contato_id, r);
+    }
+    if (l.tipo === "receita") r.receita += l.valor_centavos;
+    else r.custo += l.valor_centavos;
+  }
+  const lucroPorCliente = [...porCliente.values()]
+    .filter((r) => r.receita > 0) // só clientes (quem gerou receita), não fornecedores
+    .map((r) => ({ ...r, lucro: r.receita - r.custo }))
+    .sort((a, b) => b.lucro - a.lucro);
+
+  return {
+    receitaRecebida,
+    aReceber,
+    aReceberQtd: aReceberLista.length,
+    despesaPaga,
+    despesaFixaPaga,
+    despesaVariavelPaga,
+    aPagar,
+    aPagarQtd: aPagarLista.length,
+    lucroRealizado,
+    margem,
+    lucroProjetado,
+    saldo,
+    receitaRecorrente,
+    ticketMedio,
+    clientesNoPeriodo,
+    inadimplenciaPct,
+    vencidoValor,
+    emAbertoQtd,
+    proximoReceberDias: proxReceber ?? null,
+    proximoPagarDias: proxPagar ?? null,
+    fluxo,
+    despesasPorCategoria,
+    lucroPorCliente,
+  };
+}

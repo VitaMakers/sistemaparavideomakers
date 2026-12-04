@@ -43,6 +43,17 @@ export const GRUPOS: Grupo[] = [
     subs: [],
   },
   {
+    chave: "financeiro",
+    label: "Financeiro",
+    href: "/app/financeiro",
+    rotas: ["/app/financeiro"],
+    subs: [
+      { href: "/app/financeiro", label: "Visão geral" },
+      { href: "/app/financeiro/receber", label: "A Receber" },
+      { href: "/app/financeiro/pagar", label: "A Pagar" },
+    ],
+  },
+  {
     chave: "ajustes",
     label: "Ajustes",
     href: "/app/ajustes",

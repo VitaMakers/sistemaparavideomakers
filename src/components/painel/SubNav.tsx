@@ -11,6 +11,11 @@ export default function SubNav() {
   const g = grupoAtivo(pathname);
   if (!g || g.subs.length < 2) return null;
 
+  // Sub-aba ativa: a de endereço mais específico que casa com o caminho.
+  const ativoHref = g.subs
+    .filter((s) => subAtivo(pathname, s.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
   return (
     <div className="border-b border-line bg-bg/95 backdrop-blur">
       <nav
@@ -18,7 +23,7 @@ export default function SubNav() {
         className="mx-auto flex max-w-[1280px] gap-6 overflow-x-auto px-5 no-scrollbar md:gap-7 md:px-10"
       >
         {g.subs.map((s) => {
-          const on = subAtivo(pathname, s.href);
+          const on = s.href === ativoHref;
           return (
             <Link
               key={s.href}
