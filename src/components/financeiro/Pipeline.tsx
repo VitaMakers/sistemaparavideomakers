@@ -70,6 +70,34 @@ export default function Pipeline({
   const primeira = ORDEM[0];
   const ultimaAberta = ORDEM[ORDEM.length - 2];
   const [editandoEtapas, setEditandoEtapas] = useState(false);
+  const [renomeando, setRenomeando] = useState<{ chave: string; nome: string } | null>(null);
+  const [novaEtapa, setNovaEtapa] = useState<string | null>(null);
+
+  // Renomear direto no título da coluna.
+  async function salvarNome() {
+    const r = renomeando;
+    setRenomeando(null);
+    if (!r) return;
+    const nome = r.nome.trim();
+    const atual = etapas.find((e) => e.chave === r.chave);
+    if (!nome || !atual || nome === atual.nome) return;
+    const { error } = await createClient().from("fin_etapas").update({ nome }).eq("id", atual.id);
+    if (error) setAviso({ texto: "Não foi possível renomear a etapa. Tente de novo.", erro: true });
+    router.refresh();
+  }
+
+  // Nova etapa direto no quadro: entra depois da última etapa em aberto.
+  async function criarEtapa() {
+    const nome = (novaEtapa ?? "").trim();
+    setNovaEtapa(null);
+    if (!nome) return;
+    const abertasAtuais = etapas.filter((e) => e.tipo === "aberta");
+    const ordem = abertasAtuais.reduce((m, e) => Math.max(m, e.ordem), -1) + 1;
+    const chave = `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const { error } = await createClient().from("fin_etapas").insert({ tenant_id: tenantId, chave, nome, prob: 50, ordem, tipo: "aberta" });
+    if (error) setAviso({ texto: "Não foi possível criar a etapa. Tente de novo.", erro: true });
+    router.refresh();
+  }
   const [form, setForm] = useState<{ editar?: Negocio; etapa?: string } | null>(null);
   const [filtro, setFiltro] = useState<string>("todos");
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -194,7 +222,7 @@ export default function Pipeline({
           <h1 className="text-3xl font-normal leading-none tracking-tight md:text-[2.2rem]">Pipeline de vendas &amp; etapas</h1>
           <p className="mt-2 text-sm text-muted">
             {reais(soma(abertos))} em aberto em {abertos.length} {abertos.length === 1 ? "negócio" : "negócios"} · {reais(ponderado)} ponderados.
-            Arraste um cartão para movê-lo.
+            Arraste um cartão para movê-lo; clique no nome de uma etapa para renomear.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -316,13 +344,31 @@ export default function Pipeline({
                 setArrastando(null);
                 if (n) mover(n, et.chave);
               }}
-              className={`flex w-[18.5rem] shrink-0 flex-col rounded-[26px] border bg-panel p-2.5 transition-colors ${filtro === "todos" ? "lg:w-auto lg:min-w-[15rem] lg:flex-1" : "sm:w-[22rem]"} ${sobre === et.chave ? "border-ink" : "border-line"}`}
+              className={`flex w-[18.5rem] shrink-0 flex-col rounded-[26px] border bg-panel p-2.5 transition-colors ${filtro === "todos" ? "lg:w-auto lg:min-w-[17.5rem] lg:flex-1" : "sm:w-[22rem]"} ${sobre === et.chave ? "border-ink" : "border-line"}`}
             >
               <div className="flex items-center gap-2 px-2 pt-1.5">
                 <span className={`h-1.5 w-1.5 rounded-full ${ganho ? "bg-ink" : et.chave === ultimaAberta ? "bg-accent" : "bg-faint"}`} />
-                <span className="text-sm font-medium">{et.rotulo}</span>
+                {renomeando?.chave === et.chave ? (
+                  <input
+                    autoFocus aria-label="Nome da etapa" maxLength={40}
+                    className="min-w-0 flex-1 rounded-lg border border-ink bg-bg px-2 py-0.5 text-sm font-medium outline-none"
+                    value={renomeando.nome}
+                    onChange={(e) => setRenomeando({ chave: et.chave, nome: e.target.value })}
+                    onBlur={salvarNome}
+                    onKeyDown={(e) => { if (e.key === "Enter") salvarNome(); if (e.key === "Escape") setRenomeando(null); }}
+                  />
+                ) : (
+                  <button
+                    type="button" title="Clique para renomear"
+                    onClick={() => setRenomeando({ chave: et.chave, nome: et.rotulo })}
+                    className="group/nome flex min-w-0 items-center gap-1.5 text-left text-sm font-medium"
+                  >
+                    <span className="truncate">{et.rotulo}</span>
+                    <span aria-hidden className="text-xs text-faint group-hover/nome:text-ink">✎</span>
+                  </button>
+                )}
                 <span className="rounded-full bg-panel-2 px-1.5 text-[0.65rem] text-muted">{itens.length}</span>
-                <span className="ml-auto text-xs font-medium">{curto(soma(itens))}</span>
+                <span className="ml-auto whitespace-nowrap text-xs font-medium">{curto(soma(itens))}</span>
               </div>
               <div className="px-2 pb-2.5 pt-0.5 text-[0.7rem] text-faint">{et.dica}</div>
 
@@ -396,6 +442,32 @@ export default function Pipeline({
             </div>
           );
         })}
+
+        {filtro === "todos" && (
+          <div className="flex w-[13rem] shrink-0 flex-col rounded-[26px] border border-dashed border-line p-2.5">
+            {novaEtapa === null ? (
+              <button type="button" onClick={() => setNovaEtapa("")} className="flex h-full min-h-[8rem] flex-col items-center justify-center gap-1 rounded-[20px] text-sm text-muted hover:bg-panel hover:text-ink">
+                <span className="text-2xl font-light leading-none">+</span>
+                Nova etapa
+              </button>
+            ) : (
+              <form onSubmit={(e) => { e.preventDefault(); criarEtapa(); }} className="flex flex-col gap-2 p-1">
+                <label className="text-xs text-muted" htmlFor="nova-etapa">Nome da nova etapa</label>
+                <input
+                  id="nova-etapa" autoFocus maxLength={40} placeholder="Ex.: Contrato enviado"
+                  className="campo !py-2 text-sm" value={novaEtapa}
+                  onChange={(e) => setNovaEtapa(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setNovaEtapa(null); }}
+                />
+                <div className="flex gap-1.5">
+                  <button className="whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs text-bg">Criar</button>
+                  <button type="button" onClick={() => setNovaEtapa(null)} className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs">Cancelar</button>
+                </div>
+                <p className="text-[0.65rem] text-faint">Ela entra antes de “{ETAPAS.find((e) => e.tipo === "ganho")?.rotulo}”. Ordem e chance de fechar ficam em “Editar etapas”.</p>
+              </form>
+            )}
+          </div>
+        )}
       </div>
 
       {editandoEtapas && (
