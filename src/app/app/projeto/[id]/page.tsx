@@ -1,133 +1,145 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import UploadArea from "@/components/UploadArea";
-import { createClient } from "@/lib/supabase/server";
+import { estudioAtual } from "@/lib/estudio";
+import ProjetoCabecalho from "@/components/projeto/ProjetoCabecalho";
+import AjustesGaleria from "@/components/projeto/AjustesGaleria";
+import Midias from "@/components/projeto/Midias";
+import Favoritas from "@/components/projeto/Favoritas";
+import {
+  COLUNAS_MIDIA,
+  miniatura,
+  type Escolha,
+  type Galeria,
+  type Midia,
+  type Pasta,
+  type Visitante,
+} from "@/components/projeto/tipos";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-
-function urlPublica(chave: string): string {
-  return `${SUPABASE_URL}/storage/v1/object/public/media/${chave}`;
-}
-
-type Asset = {
-  id: string;
+type AssetDaEscolha = {
   nome_arquivo: string;
-  tipo: "image" | "video";
+  tipo: string;
+  chave_thumb: string | null;
+  chave_preview: string | null;
   chave_original: string;
 };
 
-export default async function ProjectDetail({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function ProjectDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await createClient();
+  const { supabase, estudio } = await estudioAtual();
 
   const { data: projeto } = await supabase
     .from("projects")
-    .select("id, titulo, tipo, cliente_nome, criado_em, tenant_id")
+    .select("id, titulo, tipo, cliente_nome, criado_em, arquivado")
     .eq("id", id)
-    .single();
-
+    .maybeSingle();
   if (!projeto) notFound();
 
-  const { data: assets } = await supabase
-    .from("assets")
-    .select("id, nome_arquivo, tipo, chave_original")
+  const { data: g } = await supabase
+    .from("galleries")
+    .select(
+      "id, slug, publicada, tipo, senha_hash, download_liberado, marca_dagua, expira_em, mensagem, limite_selecao, preco_foto_centavos, capa_asset_id, estilo, no_portfolio, pedir_email, avaliacoes_ativas, visualizacoes",
+    )
     .eq("project_id", id)
-    .order("ordem");
+    .maybeSingle();
 
-  const lista = (assets ?? []) as Asset[];
+  // A senha guardada nunca sai do servidor: a tela só sabe se existe ou não.
+  let galeria: Galeria | null = null;
+  if (g) {
+    const { senha_hash, ...resto } = g as Record<string, unknown> & { senha_hash: string | null };
+    galeria = { ...(resto as unknown as Omit<Galeria, "tem_senha">), tem_senha: !!senha_hash };
+    galeria.estilo = galeria.estilo ?? {};
+  }
+
+  const { data: pastasData } = await supabase
+    .from("pastas")
+    .select("id, nome")
+    .eq("project_id", id)
+    .order("ordem")
+    .order("criado_em");
+  const pastas = (pastasData ?? []) as Pasta[];
+
+  const midias: Midia[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data } = await supabase
+      .from("assets")
+      .select(COLUNAS_MIDIA)
+      .eq("project_id", id)
+      .is("excluido_em", null)
+      .order("ordem")
+      .order("id")
+      .range(de, de + 999);
+    const lote = (data ?? []) as Midia[];
+    midias.push(...lote);
+    if (lote.length < 1000) break;
+  }
+
+  let visitantes: Visitante[] = [];
+  const escolhas: Escolha[] = [];
+  if (galeria) {
+    const { data: vs } = await supabase
+      .from("gallery_clients")
+      .select("visitante, nome, email, whatsapp, enviada_em")
+      .eq("gallery_id", galeria.id)
+      .order("criado_em");
+    visitantes = (vs ?? []) as Visitante[];
+
+    const { data: ss } = await supabase
+      .from("selections")
+      .select(
+        "id, visitante, comentario, assets(nome_arquivo, tipo, chave_thumb, chave_preview, chave_original)",
+      )
+      .eq("gallery_id", galeria.id)
+      .order("criado_em")
+      .range(0, 4999);
+    for (const s of (ss ?? []) as unknown as {
+      id: string;
+      visitante: string | null;
+      comentario: string | null;
+      assets: AssetDaEscolha | AssetDaEscolha[] | null;
+    }[]) {
+      const a = Array.isArray(s.assets) ? s.assets[0] : s.assets;
+      if (!a) continue;
+      escolhas.push({
+        id: s.id,
+        visitante: s.visitante,
+        comentario: s.comentario,
+        nome_arquivo: a.nome_arquivo,
+        mini: miniatura(a),
+        video: a.tipo === "video",
+      });
+    }
+  }
+
+  const capa =
+    (galeria?.capa_asset_id && midias.find((m) => m.id === galeria.capa_asset_id)) || null;
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <Link href="/app" className="border-b border-ink pb-0.5 text-sm text-ink">
-            Voltar para galerias
-          </Link>
-          <h1 className="mt-6 font-head text-4xl leading-none md:text-[3.2rem]">{projeto.titulo}</h1>
-          <div className="mt-3 text-muted">
-            {projeto.cliente_nome ?? "Sem cliente"} · {lista.length} itens ·{" "}
-            {new Date(projeto.criado_em).toLocaleDateString("pt-BR")}
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Link href={`/g/${projeto.id}`} className="pilula clara">
-            Ver galeria<i>↗</i>
-          </Link>
-          <button className="pilula">
-            Publicar<i>↗</i>
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-9 grid gap-x-6 border-t border-line sm:grid-cols-3">
-        {[
-          { k: "Senha", v: "Definir" },
-          { k: "Download", v: "Liberado" },
-          { k: "Marca d'água", v: "Ativada" },
-        ].map((o) => (
-          <div
-            key={o.k}
-            className="flex flex-col gap-1 border-b border-line py-4 sm:border-b-0"
-          >
-            <span className="text-sm text-muted">{o.k}</span>
-            <span className="text-lg font-medium">{o.v}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-8">
-        <UploadArea projectId={projeto.id} tenantId={projeto.tenant_id} />
-      </div>
-
-      <h2 className="mt-12 font-head text-3xl">
-        Fotos e <span className="fat">vídeos.</span>
-      </h2>
-      {lista.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">
-          Nenhuma mídia ainda. Arraste fotos e vídeos na área acima para subir.
-        </p>
-      ) : (
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {lista.map((a) => {
-            const src = urlPublica(a.chave_original);
-            return (
-              <div
-                key={a.id}
-                className="group relative aspect-square overflow-hidden rounded-xl bg-panel-2"
-              >
-                {a.tipo === "video" ? (
-                  <>
-                    <video
-                      src={src}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white">
-                        ▶
-                      </span>
-                    </span>
-                  </>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={src}
-                    alt={a.nome_arquivo}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <ProjetoCabecalho
+        tenantId={estudio.id}
+        projeto={projeto}
+        galeria={galeria}
+        totalMidias={midias.length}
+      />
+      <Midias
+        tenantId={estudio.id}
+        projectId={projeto.id}
+        midias={midias}
+        pastas={pastas}
+        capaId={galeria?.capa_asset_id ?? null}
+      />
+      <Favoritas
+        titulo={projeto.titulo}
+        tipoGaleria={galeria?.tipo ?? "entrega"}
+        visitantes={visitantes}
+        escolhas={escolhas}
+      />
+      <AjustesGaleria
+        tenantId={estudio.id}
+        projectId={projeto.id}
+        galeria={galeria}
+        capa={capa}
+        temPix={!!estudio.pix_chave}
+      />
     </div>
   );
 }
