@@ -1,0 +1,133 @@
+import "server-only";
+
+// Integração com o Google Agenda (Calendar). Lida com o fluxo OAuth, a
+// renovação do token e a leitura dos eventos. Só roda no servidor.
+
+const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+const USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo";
+const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
+const API = "https://www.googleapis.com/calendar/v3";
+
+const SCOPES = [
+  "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/userinfo.email",
+];
+
+export function googleConfigurado() {
+  return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
+
+// O endereço de retorno precisa bater exatamente com o cadastrado no Google.
+export function redirectUri(origem: string) {
+  return `${origem}/api/google/callback`;
+}
+
+export function urlConsentimento(origem: string, state: string) {
+  const p = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID!,
+    redirect_uri: redirectUri(origem),
+    response_type: "code",
+    scope: SCOPES.join(" "),
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    state,
+  });
+  return `${AUTH_URL}?${p.toString()}`;
+}
+
+type Tokens = { access_token: string; refresh_token?: string; expires_in: number };
+
+export async function trocarCodigo(code: string, origem: string): Promise<Tokens> {
+  const r = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      redirect_uri: redirectUri(origem),
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!r.ok) throw new Error(`troca de código falhou: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+export async function renovarToken(refresh_token: string): Promise<Tokens> {
+  const r = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      refresh_token,
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!r.ok) throw new Error(`renovação falhou: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+export async function emailDaConta(access_token: string): Promise<string | null> {
+  const r = await fetch(USERINFO_URL, { headers: { Authorization: `Bearer ${access_token}` } });
+  if (!r.ok) return null;
+  const j = (await r.json()) as { email?: string };
+  return j.email ?? null;
+}
+
+export async function revogar(token: string) {
+  try {
+    await fetch(`${REVOKE_URL}?token=${encodeURIComponent(token)}`, { method: "POST" });
+  } catch {
+    // Revogar é melhor esforço; seguimos mesmo se falhar.
+  }
+}
+
+export type EventoGoogle = {
+  id: string;
+  status?: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+};
+
+export async function listarEventos(
+  access_token: string,
+  calendarId: string,
+  timeMin: string,
+  timeMax: string,
+): Promise<EventoGoogle[]> {
+  const itens: EventoGoogle[] = [];
+  let pageToken: string | undefined;
+  do {
+    const p = new URLSearchParams({
+      timeMin,
+      timeMax,
+      singleEvents: "true",
+      orderBy: "startTime",
+      maxResults: "250",
+      showDeleted: "true",
+    });
+    if (pageToken) p.set("pageToken", pageToken);
+    const r = await fetch(`${API}/calendars/${encodeURIComponent(calendarId)}/events?${p.toString()}`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+    if (!r.ok) throw new Error(`listar eventos falhou: ${r.status} ${await r.text()}`);
+    const j = (await r.json()) as { items?: EventoGoogle[]; nextPageToken?: string };
+    itens.push(...(j.items ?? []));
+    pageToken = j.nextPageToken;
+  } while (pageToken);
+  return itens;
+}
+
+// Início/fim de um evento do Google em ISO. Evento de dia inteiro usa `date`.
+export function inicioFim(e: EventoGoogle): { inicio: string | null; fim: string | null } {
+  const diaInteiro = (d?: { date?: string }) => (d?.date ? `${d.date}T00:00:00` : null);
+  const inicio = e.start?.dateTime ?? diaInteiro(e.start);
+  const fim = e.end?.dateTime ?? diaInteiro(e.end);
+  return { inicio: inicio ?? null, fim: fim ?? null };
+}

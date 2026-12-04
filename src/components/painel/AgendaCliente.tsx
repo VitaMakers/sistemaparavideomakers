@@ -19,6 +19,7 @@ export type Evento = {
   valor_centavos: number | null;
   status: string;
   project_id: string | null;
+  origem?: string;
 };
 
 type Projeto = { id: string; titulo: string };
@@ -299,8 +300,11 @@ export default function AgendaCliente({
     return (
       <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
         <button type="button" onClick={() => abrir(fichaDe(e))} className="min-w-0 flex-1 basis-56 text-left">
-          <div className={`truncate font-medium ${e.status === "cancelado" ? "text-muted line-through" : "text-ink"}`}>
-            {e.titulo}
+          <div className={`flex items-center gap-2 font-medium ${e.status === "cancelado" ? "text-muted line-through" : "text-ink"}`}>
+            <span className="truncate">{e.titulo}</span>
+            {e.origem === "google" && (
+              <span className="shrink-0 rounded-full bg-panel-2 px-2 py-0.5 text-[0.65rem] font-normal text-muted">Google</span>
+            )}
           </div>
           <div className="mt-0.5 text-sm text-muted">
             {mostrarDia ? `${diaPorExtenso(i)}, ${horaDe(i)}` : horaDe(i)}
