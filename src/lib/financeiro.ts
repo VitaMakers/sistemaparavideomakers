@@ -73,7 +73,7 @@ const soma = (l: Lancamento[]) => l.reduce((n, x) => n + x.valor_centavos, 0);
 
 export type ItemCategoria = { nome: string; cor: string; total: number; pago: number; aPagar: number };
 export type GrupoCategoria = { grupo: string; rotulo: string; total: number; pago: number; aPagar: number; itens: ItemCategoria[] };
-export type BarraMes = { rotulo: string; atual: boolean; entradas: number; saidas: number; saldo: number };
+export type BarraMes = { rotulo: string; atual: boolean; entradas: number; recebido: number; saidas: number; saldo: number };
 export type LucroCliente = { nome: string; receita: number; custo: number; lucro: number };
 
 export type VisaoGeral = {
@@ -161,6 +161,7 @@ export function calcularVisaoGeral(janela: Lancamento[], aberto: Lancamento[], p
       rotulo: new Date(pm.ano, pm.mes - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
       atual: i === 0,
       entradas,
+      recebido: soma(doMesM.filter((l) => l.tipo === "receita" && l.pago)),
       saidas,
       saldo: entradas - saidas,
     });

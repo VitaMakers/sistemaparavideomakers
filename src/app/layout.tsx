@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, DM_Sans } from "next/font/google";
+import { Fraunces, DM_Sans, Outfit } from "next/font/google";
 import "./globals.css";
 
 // Serifa encorpada e editorial (estilo "Tona") — usada no site público.
@@ -14,6 +14,9 @@ const fraunces = Fraunces({
 // Sem serifa geométrica do site público.
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-site", display: "swap" });
 
+// Sem serifa geométrica e leve — usada no dashboard e no financeiro.
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-dash", display: "swap" });
+
 export const metadata: Metadata = {
   title: "Tona — entrega de mídia para criadores",
   description:
@@ -25,7 +28,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${fraunces.variable} ${dmSans.variable} font-body antialiased`}>
+      <body className={`${fraunces.variable} ${dmSans.variable} ${outfit.variable} font-body antialiased`}>
         {children}
       </body>
     </html>

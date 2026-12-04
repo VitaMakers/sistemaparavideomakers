@@ -24,17 +24,29 @@ export type NotificacaoInicio = {
   lida: boolean;
   criado_em: string;
 };
+type ItemLista = { id: string; descricao: string; contato: string | null; valor: number; vencimento: string };
 
+const ACENTO = "var(--accent)";
+const TINTA = "var(--ink)";
 const VERDE = "#2f6a4f";
 const VERMELHO = "#a0453a";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const chaveDia = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+const isoDia = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const chaveDia = (iso: string) => isoDia(new Date(iso));
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const diaMes = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+const venc = (iso: string) =>
+  new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+
+// "R$ 769 mil", "R$ 1,2 mi" — para os números grandes.
+function curto(centavos: number): string {
+  const v = centavos / 100;
+  const abs = Math.abs(v);
+  const f = (n: number, d: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: d });
+  if (abs >= 1e6) return `R$ ${f(v / 1e6, 2)} mi`;
+  if (abs >= 1e4) return `R$ ${f(v / 1e3, 1)} mil`;
+  return `R$ ${f(v, 0)}`;
+}
 
 function relativo(iso: string): string {
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
@@ -44,97 +56,118 @@ function relativo(iso: string): string {
   return `há ${Math.floor(s / 86400)} d`;
 }
 
-function Barra({ pct, cor }: { pct: number; cor?: string }) {
+function Selo({ pct }: { pct: number | null }) {
+  if (pct === null) return null;
+  const pos = pct >= 0;
   return (
-    <div className="h-2 rounded-full bg-panel-2">
-      <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: cor ?? "var(--cor-accent, #a0694a)" }} />
-    </div>
+    <span
+      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-medium"
+      style={{ background: pos ? "#e3efe7" : "#f6e3df", color: pos ? VERDE : VERMELHO }}
+    >
+      {pos ? "↑" : "↓"} {Math.abs(pct).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} %
+    </span>
   );
 }
 
-function Metrica({ label, pct, cor }: { label: string; pct: number; cor: string }) {
+function Seta({ href }: { href: string }) {
   return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <span className="text-xs text-muted">{label}</span>
-        <span className="text-sm font-semibold">{Math.round(pct)}%</span>
+    <Link href={href} className="dash-seta" aria-label="Abrir">
+      ↗
+    </Link>
+  );
+}
+
+// Anel com marcações e arco de progresso.
+function Anel({ feito, total, legenda }: { feito: number; total: number; legenda: string }) {
+  const r = 46;
+  const C = 2 * Math.PI * r;
+  const frac = total > 0 ? Math.min(1, feito / total) : 0;
+  return (
+    <div className="relative h-32 w-32">
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+        <circle cx="60" cy="60" r={r - 9} fill="none" stroke="var(--faint)" strokeWidth="5" strokeDasharray="1.2 4.6" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="var(--panel-2)" strokeWidth="6" />
+        <circle
+          cx="60" cy="60" r={r} fill="none" stroke={ACENTO} strokeWidth="6" strokeLinecap="round"
+          strokeDasharray={`${frac * C} ${C}`}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <div className="text-2xl leading-none">{feito}/{total}</div>
+        <div className="mt-1 text-[0.65rem] text-muted">{legenda}</div>
       </div>
-      <div className="mt-1.5">
-        <Barra pct={pct} cor={cor} />
-      </div>
     </div>
   );
 }
 
-function BigStat({ valor, label }: { valor: string; label: string }) {
-  return (
-    <div className="text-center">
-      <div className="fat text-3xl leading-none md:text-4xl">{valor}</div>
-      <div className="mt-1.5 text-xs text-muted">{label}</div>
-    </div>
-  );
-}
-
-// Rosca de receita por categoria.
 function Rosca({ fatias }: { fatias: { nome: string; cor: string; total: number }[] }) {
   const total = fatias.reduce((n, f) => n + f.total, 0);
-  const r = 52;
+  const r = 50;
   const C = 2 * Math.PI * r;
   let acc = 0;
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row">
-      <svg viewBox="0 0 140 140" className="h-36 w-36 shrink-0 -rotate-90">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--cor-panel-2, #f3f1ed)" strokeWidth="16" />
+    <div className="relative h-36 w-36 shrink-0">
+      <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="var(--panel-2)" strokeWidth="18" />
         {total > 0 &&
           fatias.map((f) => {
             const frac = f.total / total;
-            const dash = frac * C;
             const el = (
               <circle
-                key={f.nome}
-                cx="70"
-                cy="70"
-                r={r}
-                fill="none"
-                stroke={f.cor}
-                strokeWidth="16"
-                strokeDasharray={`${dash} ${C - dash}`}
-                strokeDashoffset={-acc * C}
+                key={f.nome} cx="70" cy="70" r={r} fill="none" stroke={f.cor} strokeWidth="18"
+                strokeDasharray={`${Math.max(0, frac * C - 2)} ${C}`} strokeDashoffset={-acc * C}
               />
             );
             acc += frac;
             return el;
           })}
       </svg>
-      <div className="flex-1 self-stretch">
-        {total === 0 ? (
-          <p className="text-sm text-muted">Sem receitas lançadas neste mês.</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {fatias.map((f) => (
-              <div key={f.nome} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: f.cor }} />
-                  {f.nome}
-                </span>
-                <span className="whitespace-nowrap font-medium">{reais(f.total)}</span>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <div className="text-[0.6rem] text-muted">todas</div>
+        <div className="text-sm font-medium leading-tight">{curto(total)}</div>
       </div>
     </div>
   );
 }
 
+function Lista({ titulo, qtd, itens, href, aberto, cor }: { titulo: string; qtd: number; itens: ItemLista[]; href: string; aberto?: boolean; cor: string }) {
+  return (
+    <details open={aberto} className="group border-b border-dashed border-line py-3">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 text-sm [&::-webkit-details-marker]:hidden">
+        <span className="h-1.5 w-1.5 rounded-full" style={{ background: cor }} />
+        <span className="flex-1">{titulo}</span>
+        <span className="text-xs text-faint">{qtd}</span>
+        <span className="text-xs text-muted transition-transform group-open:rotate-180">⌄</span>
+      </summary>
+      <div className="mt-3 flex flex-col gap-2.5">
+        {itens.length === 0 && <p className="text-xs text-muted">Nada em aberto.</p>}
+        {itens.map((i) => (
+          <Link key={i.id} href={href} className="flex items-center gap-3 hover:opacity-80">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-xs text-bg">
+              {(i.contato ?? i.descricao).charAt(0).toUpperCase()}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{i.contato ?? i.descricao}</span>
+              <span className="block truncate text-xs text-muted">{venc(i.vencimento)} · {reais(i.valor)}</span>
+            </span>
+          </Link>
+        ))}
+        {qtd > itens.length && (
+          <Link href={href} className="text-xs text-muted hover:text-ink">+ {qtd - itens.length} em aberto →</Link>
+        )}
+      </div>
+    </details>
+  );
+}
+
+const PERIODOS = [
+  { chave: "mes", rotulo: "Mês", n: 1, texto: "Neste mês" },
+  { chave: "tri", rotulo: "Trimestre", n: 3, texto: "Últimos 3 meses" },
+  { chave: "sem", rotulo: "Semestre", n: 6, texto: "Últimos 6 meses" },
+] as const;
+
 export default function DashboardInicio({
-  nome,
-  hojeISO,
-  topo,
-  fin,
-  eventos,
-  notificacoes,
-  naoLidas,
+  nome, hojeISO, topo, fin, eventos, notificacoes, naoLidas, receberLista, receberQtd, pagarLista, pagarQtd, proximos7,
 }: {
   tenantId: string;
   nome: string;
@@ -148,35 +181,75 @@ export default function DashboardInicio({
   eventos: EventoInicio[];
   notificacoes: NotificacaoInicio[];
   naoLidas: number;
+  receberLista: ItemLista[];
+  receberQtd: number;
+  pagarLista: ItemLista[];
+  pagarQtd: number;
+  proximos7: { rotulo: string; hoje: boolean; valor: number }[];
 }) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [semana, setSemana] = useState(0); // -1 a 4
+  const [periodo, setPeriodo] = useState<(typeof PERIODOS)[number]["chave"]>("mes");
 
-  const recebidoPct = fin.receitaRecebida + fin.aReceber > 0 ? (fin.receitaRecebida / (fin.receitaRecebida + fin.aReceber)) * 100 : 0;
-  const pagasPct = fin.despesaPaga + fin.aPagar > 0 ? (fin.despesaPaga / (fin.despesaPaga + fin.aPagar)) * 100 : 0;
+  // ---- faixa do topo: como o dinheiro do mês se divide ----
+  const partes = [
+    { rotulo: "Recebido", valor: fin.receitaRecebida, estilo: "bg-ink text-bg" },
+    { rotulo: "A receber", valor: fin.aReceber, estilo: "bg-accent text-white" },
+    { rotulo: "Contas pagas", valor: fin.despesaPaga, estilo: "dash-hachura bg-panel-2 text-ink" },
+    { rotulo: "A pagar", valor: fin.aPagar, estilo: "border border-line bg-panel text-ink" },
+  ];
+  const totalPartes = partes.reduce((n, p) => n + p.valor, 0);
 
-  const eventosHoje = eventos.filter((e) => chaveDia(e.inicio) === hojeISO);
-  const proximo = eventos[0];
+  // ---- tarefas de hoje ----
+  const tarefas = eventos.filter((e) => chaveDia(e.inicio) === hojeISO);
+  const feitas = tarefas.filter((e) => e.status === "feito").length;
 
-  // Semana atual (segunda a domingo) a partir de hoje.
+  // ---- calendário da semana ----
   const base = new Date(hojeISO + "T12:00:00");
-  const diaSemana = (base.getDay() + 6) % 7; // 0 = segunda
   const segunda = new Date(base);
-  segunda.setDate(base.getDate() - diaSemana);
-  const diasSemana = Array.from({ length: 7 }, (_, i) => {
+  segunda.setDate(base.getDate() - ((base.getDay() + 6) % 7) + semana * 7);
+  const dias = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(segunda);
     d.setDate(segunda.getDate() + i);
-    const chave = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    return {
-      chave,
-      num: d.getDate(),
-      rotulo: ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"][i],
-      hoje: chave === hojeISO,
-      temEvento: eventos.some((e) => chaveDia(e.inicio) === chave),
-    };
+    return { chave: isoDia(d), num: d.getDate(), rotulo: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"][i] };
   });
+  const tituloSemana = (() => {
+    const meio = new Date(segunda);
+    meio.setDate(segunda.getDate() + 3); // o mês da maior parte da semana
+    const s = meio.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  })();
+  const daSemana = eventos
+    .map((e) => ({ e, idx: dias.findIndex((d) => d.chave === chaveDia(e.inicio)) }))
+    .filter((x) => x.idx >= 0);
+  const linhas = daSemana.slice(0, 4);
 
-  const maxFluxo = Math.max(1, ...fin.fluxo.map((f) => Math.max(f.entradas, f.saidas)));
+  // ---- cartões ----
+  const maxMes = Math.max(1, ...fin.fluxo.map((f) => f.entradas));
+  const max7 = Math.max(1, ...proximos7.map((d) => d.valor));
+  const total7 = proximos7.reduce((n, d) => n + d.valor, 0);
+  const anterior = fin.fluxo.length > 1 ? fin.fluxo[fin.fluxo.length - 2].entradas : 0;
+  const atualMes = fin.fluxo.length ? fin.fluxo[fin.fluxo.length - 1].entradas : 0;
+  const variacaoMes = anterior > 0 ? ((atualMes - anterior) / anterior) * 100 : null;
+
+  // ---- visão geral por período ----
+  const per = PERIODOS.find((p) => p.chave === periodo)!;
+  const fx = fin.fluxo;
+  const fatia = fx.slice(-per.n);
+  const antes = per.n * 2 <= fx.length ? fx.slice(-per.n * 2, -per.n) : null;
+  const somar = (l: BarraMes[], k: "entradas" | "saidas" | "saldo" | "recebido") => l.reduce((n, f) => n + f[k], 0);
+  const delta = (k: "entradas" | "saidas" | "saldo") => {
+    if (!antes) return null;
+    const a = somar(antes, k);
+    return a !== 0 ? ((somar(fatia, k) - a) / Math.abs(a)) * 100 : null;
+  };
+  const rec = somar(fatia, "entradas");
+  const desp = somar(fatia, "saidas");
+  const res = rec - desp;
+  const margemPer = rec > 0 ? Math.round((res / rec) * 100) : 0;
+  const totalSem = somar(fx, "entradas");
+  const totalCat = fin.receitaCat.reduce((n, f) => n + f.total, 0);
 
   async function alternarFeito(e: EventoInicio) {
     setOcupado(e.id);
@@ -186,232 +259,335 @@ export default function DashboardInicio({
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
+    <div className="dash mx-auto max-w-[1440px] px-4 py-6 md:px-8 md:py-8">
       {/* Cabeçalho */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="olho">Painel</div>
-          <h1 className="mt-2 font-head text-4xl leading-none md:text-[3.2rem]">
-            Bem-vindo, <span className="fat">{nome}.</span>
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/app/financeiro/receber" className="botao" style={{ background: VERDE }}>+ A Receber</Link>
-          <Link href="/app/galerias" className="botao claro">Nova galeria</Link>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-normal leading-none tracking-tight md:text-[2.6rem]">Bem-vindo, {nome}</h1>
+        <Link href="/app/financeiro/receber" className="inline-flex items-center gap-2.5 rounded-full bg-ink py-1.5 pl-1.5 pr-5 text-sm text-bg">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-base text-white">+</span>
+          Novo lançamento
+        </Link>
       </div>
 
-      {/* Faixa de indicadores */}
-      <div className="mt-8 flex flex-col gap-6 rounded-3xl border border-line bg-panel px-6 py-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-        <div className="grid flex-1 gap-5 sm:grid-cols-3">
-          <Metrica label="Recebido do mês" pct={recebidoPct} cor={VERDE} />
-          <Metrica label="Contas pagas" pct={pagasPct} cor={VERMELHO} />
-          <Metrica label="Margem" pct={Math.max(0, fin.margem)} cor="#7a5d9e" />
+      {/* Faixa: barras + números grandes */}
+      <div className="mt-5 flex flex-col gap-5 xl:flex-row xl:items-end xl:gap-8">
+        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto no-scrollbar">
+          {partes.map((p) => {
+            const pct = totalPartes > 0 ? (p.valor / totalPartes) * 100 : 0;
+            return (
+              <div key={p.rotulo} className="min-w-[104px]" style={{ flexGrow: Math.max(pct, 8), flexBasis: 0 }}>
+                <div className="mb-1.5 truncate pl-1 text-xs text-muted">{p.rotulo}</div>
+                <div className={`flex h-9 items-center rounded-full px-4 text-xs ${p.estilo}`}>{Math.round(pct)}%</div>
+              </div>
+            );
+          })}
         </div>
-        <div className="grid grid-cols-3 gap-6 border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-          <BigStat valor={String(topo.clientes)} label="Clientes" />
-          <BigStat valor={String(topo.galeriasNoAr)} label="Galerias no ar" />
-          <BigStat valor={reais(topo.aReceber)} label="A receber" />
+        <div className="flex flex-wrap items-end gap-x-9 gap-y-3">
+          {[
+            { v: topo.clientes.toLocaleString("pt-BR"), l: "Clientes" },
+            { v: topo.visitas.toLocaleString("pt-BR"), l: "Visitas · 30 dias" },
+            { v: curto(topo.aReceber), l: "A receber no mês" },
+          ].map((s) => (
+            <div key={s.l}>
+              <div className="text-4xl font-light leading-none tracking-tight md:text-[2.9rem]">{s.v}</div>
+              <div className="mt-1.5 text-xs text-muted">{s.l}</div>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Grade principal */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
-          {/* Resumo financeiro */}
-          <div className="quadro">
-            <div className="flex items-center justify-between">
-              <h2 className="font-head text-2xl">Financeiro do mês</h2>
-              <Link href="/app/financeiro" className="text-sm text-muted hover:text-ink">Abrir →</Link>
+      <div className="mt-5 grid gap-3 lg:grid-cols-4">
+        {/* Financeiro do mês */}
+        <div className="dash-cartao flex flex-col">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="olho">Entradas do mês</div>
+              <div className="mt-1 text-2xl font-medium tracking-tight">{reais(atualMes)}</div>
             </div>
-            <div className="fat mt-4 text-4xl leading-none md:text-5xl">{reais(fin.saldo)}</div>
-            <div className="mt-1 text-sm text-muted">Saldo do período · a receber menos a pagar</div>
-            <div className="mt-6 grid gap-5 sm:grid-cols-3">
-              <div>
-                <div className="text-xs text-muted">A receber</div>
-                <div className="mt-1 text-xl font-medium" style={{ color: VERDE }}>{reais(fin.aReceber)}</div>
-                <div className="mt-2"><Barra pct={recebidoPct} cor={VERDE} /></div>
-                <div className="mt-1 text-xs text-faint">{fin.aReceberQtd} lançamentos</div>
+            <Selo pct={variacaoMes} />
+          </div>
+          <div className="mt-5 flex flex-1 items-end justify-between gap-2">
+            {fin.fluxo.map((f) => (
+              <div key={f.rotulo} className="flex flex-col items-center gap-2">
+                <div className="relative h-24 w-5 overflow-hidden rounded-full bg-panel-2">
+                  <div
+                    className="absolute inset-x-0 bottom-0 rounded-full"
+                    style={{ height: `${Math.max((f.entradas / maxMes) * 100, f.entradas > 0 ? 22 : 0)}%`, background: f.atual ? ACENTO : TINTA }}
+                  />
+                </div>
+                <span className={`text-[0.7rem] capitalize ${f.atual ? "font-semibold text-ink" : "text-muted"}`}>{f.rotulo}</span>
               </div>
-              <div>
-                <div className="text-xs text-muted">A pagar</div>
-                <div className="mt-1 text-xl font-medium" style={{ color: VERMELHO }}>{reais(fin.aPagar)}</div>
-                <div className="mt-2"><Barra pct={pagasPct} cor={VERMELHO} /></div>
-                <div className="mt-1 text-xs text-faint">{fin.aPagarQtd} lançamentos</div>
-              </div>
-              <div>
-                <div className="text-xs text-muted">Recebido no mês</div>
-                <div className="mt-1 text-xl font-medium">{reais(fin.receitaRecebida)}</div>
-                <div className="mt-2"><Barra pct={100} cor="#1b1815" /></div>
-                <div className="mt-1 text-xs text-faint">lucro {reais(fin.lucroRealizado)}</div>
-              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+            <div className="min-w-0">
+              <div className="text-sm">Recebido · este mês</div>
+              <div className="truncate text-xs text-muted">{fin.aReceberQtd} a receber · <Link href="/app/financeiro" className="hover:text-ink">abrir financeiro</Link></div>
             </div>
+            <span className="whitespace-nowrap rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-bg">{curto(fin.receitaRecebida)}</span>
+          </div>
+        </div>
+
+        {/* Entradas previstas */}
+        <div className="dash-cartao flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg font-medium tracking-tight">Entradas previstas</h2>
+            <Seta href="/app/financeiro/receber" />
+          </div>
+          <div className="mt-4 flex items-end gap-3">
+            <div className="text-3xl font-light tracking-tight">{curto(total7)}</div>
+            <div className="pb-1 text-xs leading-tight text-muted">a receber nos<br />próximos 7 dias</div>
+          </div>
+          <div className="mt-4 flex flex-1 items-end justify-between gap-2">
+            {proximos7.map((d, i) => (
+              <div key={i} className="flex h-full min-h-[7rem] flex-col items-center justify-end gap-2">
+                <div
+                  className="w-1.5 rounded-full"
+                  style={{ height: `${Math.max((d.valor / max7) * 100, 14)}%`, background: d.hoje ? ACENTO : d.valor > 0 ? TINTA : "var(--line)" }}
+                  title={reais(d.valor)}
+                />
+                <span className={`text-[0.7rem] uppercase ${d.hoje ? "font-semibold text-ink" : "text-muted"}`}>{d.rotulo.charAt(0)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Galerias no ar */}
+        <div className="dash-cartao flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg font-medium tracking-tight">Galerias no ar</h2>
+            <Seta href="/app/galerias" />
+          </div>
+          <div className="flex flex-1 items-center justify-center py-3">
+            <Anel feito={topo.galeriasNoAr} total={topo.galerias} legenda="publicadas" />
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="flex gap-2">
+              <Link href="/app/galerias" className="dash-seta bg-panel" aria-label="Nova galeria">+</Link>
+              <Link href="/app/analises" className="dash-seta bg-panel" aria-label="Análises">›</Link>
+            </div>
+            <span className="text-xs text-muted">{topo.fotos.toLocaleString("pt-BR")} mídias entregues</span>
+          </div>
+        </div>
+
+        {/* Notificações + tarefas (coluna alta) */}
+        <div className="dash-cartao flex flex-col lg:row-span-2">
+          <div className="flex items-start justify-between">
+            <h2 className="text-lg font-medium tracking-tight">Notificações</h2>
+            <div className="text-3xl font-light leading-none">{naoLidas}</div>
+          </div>
+          <div className="mt-3 flex flex-col">
+            {notificacoes.length === 0 && <p className="text-sm text-muted">Nenhuma novidade por enquanto.</p>}
+            {notificacoes.slice(0, 3).map((n) => {
+              const corpo = (
+                <div className="flex items-start gap-2.5 border-b border-dashed border-line py-2">
+                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.lida ? "bg-line" : "bg-accent"}`} />
+                  <span className={`min-w-0 flex-1 truncate text-sm ${n.lida ? "text-muted" : "text-ink"}`}>{n.texto}</span>
+                  <span className="shrink-0 text-xs text-faint">{relativo(n.criado_em)}</span>
+                </div>
+              );
+              return n.link ? <Link key={n.id} href={n.link} className="hover:opacity-80">{corpo}</Link> : <div key={n.id}>{corpo}</div>;
+            })}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {/* Fluxo */}
-            <div className="quadro">
-              <h2 className="font-head text-xl">Fluxo · 6 meses</h2>
-              <div className="mt-4 flex flex-col gap-2.5">
-                {fin.fluxo.map((f) => {
-                  const larg = (Math.abs(f.saldo) / Math.max(1, ...fin.fluxo.map((x) => Math.abs(x.saldo)))) * 100;
-                  const pos = f.saldo >= 0;
-                  return (
-                    <div key={f.rotulo} className="flex items-center gap-2 text-xs">
-                      <span className={`w-8 shrink-0 ${f.atual ? "font-semibold text-ink" : "text-muted"}`}>{f.rotulo}</span>
-                      <div className="h-2 flex-1 rounded-full bg-panel-2">
-                        <div className="h-full rounded-full" style={{ width: `${Math.max(larg, f.saldo !== 0 ? 5 : 0)}%`, background: pos ? VERDE : VERMELHO }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+          <div className="mt-4 flex flex-1 flex-col rounded-[22px] bg-ink p-4 text-bg">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-medium">Tarefas de hoje</h3>
+              <span className="text-2xl font-light" style={{ color: "#e0a583" }}>{feitas} / {tarefas.length}</span>
             </div>
+            <ul className="mt-3 flex flex-1 flex-col">
+              {tarefas.length === 0 && <li className="py-3 text-sm opacity-60">Nada marcado para hoje.</li>}
+              {tarefas.slice(0, 5).map((e) => {
+                const ok = e.status === "feito";
+                return (
+                  <li key={e.id} className="flex items-center gap-3 py-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[0.65rem]">{hora(e.inicio).slice(0, 2)}h</span>
+                    <div className="min-w-0 flex-1">
+                      <div className={`truncate text-sm ${ok ? "line-through opacity-50" : ""}`}>{e.titulo}</div>
+                      <div className="truncate text-xs opacity-55">{hora(e.inicio)}{e.cliente_nome ? ` · ${e.cliente_nome}` : ""}</div>
+                    </div>
+                    <button
+                      type="button" onClick={() => alternarFeito(e)} disabled={ocupado === e.id}
+                      aria-label={ok ? "Desmarcar" : "Concluir"}
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.65rem] ${ok ? "text-white" : "bg-white/15"}`}
+                      style={ok ? { background: ACENTO } : undefined}
+                    >
+                      {ok ? "✓" : ""}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link href="/app/agenda" className="mt-3 block rounded-xl bg-white/10 py-2.5 text-center text-xs hover:bg-white/15">+ Adicionar tarefa</Link>
+          </div>
+        </div>
 
-            {/* Próximo compromisso */}
-            <div className="quadro flex flex-col">
-              <div className="flex items-center justify-between">
-                <h2 className="font-head text-xl">Agenda</h2>
-                <Link href="/app/agenda" className="text-sm text-muted hover:text-ink">Abrir →</Link>
-              </div>
-              {proximo ? (
-                <div className="mt-4 flex-1">
-                  <div className="text-xs uppercase tracking-wide text-faint">Próximo</div>
-                  <div className="mt-1 font-medium leading-snug">{proximo.titulo}</div>
-                  <div className="mt-1 text-sm text-muted">
-                    {diaMes(proximo.inicio)} · {hora(proximo.inicio)}
-                    {proximo.cliente_nome ? ` · ${proximo.cliente_nome}` : ""}
+        {/* Listas */}
+        <div className="dash-cartao !py-2">
+          <Lista titulo="A receber em aberto" qtd={receberQtd} itens={receberLista} href="/app/financeiro/receber" aberto cor={ACENTO} />
+          <Lista titulo="Contas a pagar" qtd={pagarQtd} itens={pagarLista} href="/app/financeiro/pagar" cor={TINTA} />
+          <Link href="/app/galerias" className="flex items-center gap-2.5 border-b border-dashed border-line py-3 text-sm hover:opacity-70">
+            <span className="h-1.5 w-1.5 rounded-full bg-faint" /><span className="flex-1">Galerias</span><span className="text-xs text-faint">{topo.galerias}</span><span className="text-xs text-muted">›</span>
+          </Link>
+          <Link href="/app/site" className="flex items-center gap-2.5 py-3 text-sm hover:opacity-70">
+            <span className="h-1.5 w-1.5 rounded-full bg-faint" /><span className="flex-1">Site e loja</span><span className="text-xs text-muted">›</span>
+          </Link>
+        </div>
+
+        {/* Calendário da semana */}
+        <div className="dash-cartao lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" disabled={semana <= -1} onClick={() => setSemana((s) => s - 1)} className="whitespace-nowrap rounded-full border border-line bg-bg px-3 py-1.5 text-xs disabled:opacity-40">Semana passada</button>
+            <div className="text-sm text-muted">{tituloSemana}</div>
+            <button type="button" disabled={semana >= 4} onClick={() => setSemana((s) => s + 1)} className="whitespace-nowrap rounded-full border border-line bg-bg px-3 py-1.5 text-xs disabled:opacity-40">Próxima semana</button>
+          </div>
+
+          <div className="relative mt-4">
+            {/* colunas pontilhadas */}
+            <div className="pointer-events-none absolute inset-0 grid grid-cols-[2.6rem_repeat(7,minmax(0,1fr))]">
+              <span />
+              {dias.map((d) => <span key={d.chave} className="border-l border-dashed border-line" />)}
+            </div>
+            <div className="relative grid grid-cols-[2.6rem_repeat(7,minmax(0,1fr))] text-center">
+              <span />
+              {dias.map((d) => {
+                const hoje = d.chave === hojeISO;
+                return (
+                  <div key={d.chave} className="pb-2">
+                    <div className={`text-xs ${hoje ? "font-semibold text-ink" : "text-muted"}`}>{d.rotulo}</div>
+                    <div className={`mx-auto mt-1 w-fit rounded-full px-2.5 py-0.5 text-xs ${hoje ? "bg-accent font-semibold text-white" : "text-muted"}`}>{d.num}</div>
                   </div>
-                  {eventos.length > 1 && (
-                    <div className="mt-3 text-sm text-muted">+{eventos.length - 1} compromisso(s) a caminho</div>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-4 flex-1 text-sm text-muted">Nenhum compromisso marcado.</p>
+                );
+              })}
+            </div>
+            <div className="relative flex min-h-[9.5rem] flex-col gap-2 pb-1">
+              {linhas.length === 0 && <p className="py-10 pl-12 text-sm text-muted">Nenhum compromisso nesta semana.</p>}
+              {linhas.map(({ e, idx }, i) => {
+                const inicio = Math.min(idx, 4); // o cartão ocupa 3 colunas
+                return (
+                  <div key={e.id} className="grid grid-cols-[2.6rem_repeat(7,minmax(0,1fr))] items-center">
+                    <span className="text-[0.7rem] text-faint">{hora(e.inicio)}</span>
+                    <Link
+                      href="/app/agenda"
+                      style={{ gridColumn: `${inicio + 2} / span 3` }}
+                      className={`min-w-0 rounded-xl px-3 py-2 ${i % 2 === 0 ? "bg-ink text-bg" : "border border-line bg-panel"} ${e.status === "feito" ? "opacity-60" : ""}`}
+                    >
+                      <div className="truncate text-xs font-medium">{e.titulo}</div>
+                      <div className="truncate text-[0.68rem] opacity-65">
+                        {dias[idx].rotulo}, {hora(e.inicio)}{e.cliente_nome ? ` · ${e.cliente_nome}` : ""}
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+              {daSemana.length > linhas.length && (
+                <Link href="/app/agenda" className="pl-12 text-xs text-muted hover:text-ink">+ {daSemana.length - linhas.length} nesta semana →</Link>
               )}
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Painel tarefas · notificações · calendário */}
-        <div className="quadro flex flex-col gap-6">
-          {/* Mini calendário da semana */}
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="font-head text-xl">Esta semana</h2>
-              <Link href="/app/agenda" className="text-sm text-muted hover:text-ink">Agenda →</Link>
-            </div>
-            <div className="mt-4 grid grid-cols-7 gap-1 text-center">
-              {diasSemana.map((d) => (
-                <div key={d.chave} className="flex flex-col items-center gap-1">
-                  <span className="text-[0.65rem] uppercase text-faint">{d.rotulo}</span>
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm ${d.hoje ? "bg-ink text-bg" : "text-ink"}`}>
-                    {d.num}
-                  </span>
-                  <span className={`h-1.5 w-1.5 rounded-full ${d.temEvento ? "bg-accent" : "bg-transparent"}`} />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Tarefas de hoje */}
-          <div>
-            <h3 className="text-sm font-semibold">Tarefas de hoje</h3>
-            {eventosHoje.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">Nada marcado para hoje.</p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-2">
-                {eventosHoje.map((e) => (
-                  <li key={e.id} className="flex items-start gap-3">
-                    <button
-                      type="button"
-                      onClick={() => alternarFeito(e)}
-                      disabled={ocupado === e.id}
-                      aria-label={e.status === "feito" ? "Desmarcar" : "Concluir"}
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${e.status === "feito" ? "border-ink bg-ink text-bg" : "border-line"}`}
-                    >
-                      {e.status === "feito" ? "✓" : ""}
-                    </button>
-                    <div className="min-w-0">
-                      <div className={`text-sm leading-snug ${e.status === "feito" ? "text-faint line-through" : "text-ink"}`}>{e.titulo}</div>
-                      <div className="text-xs text-muted">{hora(e.inicio)}{e.cliente_nome ? ` · ${e.cliente_nome}` : ""}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Notificações */}
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold">Notificações</h3>
-              {naoLidas > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-[0.65rem] font-semibold text-white">{naoLidas}</span>}
-            </div>
-            {notificacoes.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">Nenhuma novidade por enquanto.</p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-3">
-                {notificacoes.slice(0, 5).map((n) => {
-                  const corpo = (
-                    <>
-                      <div className={`text-sm leading-snug ${n.lida ? "text-muted" : "text-ink"}`}>{n.texto}</div>
-                      <div className="mt-0.5 text-xs text-faint">{relativo(n.criado_em)}</div>
-                    </>
-                  );
-                  return (
-                    <li key={n.id}>
-                      {n.link ? <Link href={n.link} className="block hover:opacity-80">{corpo}</Link> : corpo}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+      {/* Visão geral */}
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-6">
+        <div>
+          <div className="olho">Inteligência de receita</div>
+          <h2 className="mt-1 text-xl font-medium tracking-tight">Visão geral do desempenho</h2>
+        </div>
+        <div className="flex gap-1.5">
+          {PERIODOS.map((p) => (
+            <button
+              key={p.chave} type="button" onClick={() => setPeriodo(p.chave)}
+              className={`rounded-full px-3.5 py-1.5 text-xs ${periodo === p.chave ? "bg-ink text-bg" : "border border-line bg-panel text-ink"}`}
+            >
+              {p.rotulo}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Visão geral do desempenho */}
-      <div className="mt-10">
-        <div className="olho">Desempenho</div>
-        <h2 className="mt-2 font-head text-3xl leading-none md:text-4xl">Visão geral do <span className="fat">mês.</span></h2>
+      <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_1.45fr_1.1fr]">
+        {/* 4 cartões */}
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { l: "Receita lançada", v: reais(rec), d: delta("entradas"), escuro: true },
+            { l: "Despesas", v: reais(desp), d: delta("saidas") === null ? null : -delta("saidas")!, escuro: false },
+            { l: "Resultado", v: reais(res), d: delta("saldo"), escuro: false },
+            { l: "Margem", v: `${margemPer}%`, d: null, escuro: false },
+          ].map((c) => (
+            <div key={c.l} className={`flex min-h-[7.5rem] flex-col justify-between rounded-[22px] p-4 ${c.escuro ? "bg-ink text-bg" : "border border-line bg-panel"}`}>
+              <div className="text-xs opacity-70">{c.l}</div>
+              <div className="mt-3 text-xl font-medium tracking-tight xl:text-2xl">{c.v}</div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <Selo pct={c.d} />
+                <span className="ml-auto text-[0.65rem] opacity-55">{per.texto}</span>
+              </div>
+            </div>
+          ))}
+        </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          {/* Cartões */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="quadro"><div className="text-xs text-muted">Receita recebida</div><div className="fat mt-2 text-2xl" style={{ color: VERDE }}>{reais(fin.receitaRecebida)}</div></div>
-            <div className="quadro"><div className="text-xs text-muted">Despesas pagas</div><div className="fat mt-2 text-2xl" style={{ color: VERMELHO }}>{reais(fin.despesaPaga)}</div></div>
-            <div className="quadro"><div className="text-xs text-muted">Lucro realizado</div><div className="fat mt-2 text-2xl">{reais(fin.lucroRealizado)}</div></div>
-            <div className="quadro"><div className="text-xs text-muted">Fotos entregues</div><div className="fat mt-2 text-2xl">{topo.fotos.toLocaleString("pt-BR")}</div></div>
+        {/* Barras empilhadas */}
+        <div className="dash-cartao flex flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-medium tracking-tight">Receita e a receber</h3>
+              <p className="text-xs text-muted">Recebido versus em aberto, por mês</p>
+            </div>
+            <Seta href="/app/financeiro" />
           </div>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <div className="flex items-end gap-3">
+              <div className="text-3xl font-light tracking-tight">{curto(totalSem)}</div>
+              <div className="pb-1 text-xs leading-tight text-muted">lançado nos<br />últimos 6 meses</div>
+            </div>
+            <div className="flex gap-1.5 text-[0.7rem]">
+              <span className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1"><span className="h-2 w-2 rounded-sm bg-ink" />Recebido</span>
+              <span className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1"><span className="h-2 w-2 rounded-sm bg-accent" />A receber</span>
+            </div>
+          </div>
+          <div className="mt-4 flex min-h-[11rem] flex-1 justify-between gap-2 border-b border-dashed border-line">
+            {fx.map((f) => {
+              const aberto = Math.max(0, f.entradas - f.recebido);
+              return (
+                <div key={f.rotulo} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5" title={`${reais(f.recebido)} recebido · ${reais(aberto)} a receber`}>
+                  {aberto > 0 && <div className="w-6 rounded-lg bg-accent" style={{ height: `${(aberto / maxMes) * 100}%`, minHeight: 6 }} />}
+                  {f.recebido > 0 && <div className="w-6 rounded-lg bg-ink" style={{ height: `${(f.recebido / maxMes) * 100}%`, minHeight: 6 }} />}
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex justify-between gap-2">
+            {fx.map((f) => (
+              <span key={f.rotulo} className={`flex-1 text-center text-[0.7rem] capitalize ${f.atual ? "font-semibold text-ink" : "text-muted"}`}>{f.rotulo}</span>
+            ))}
+          </div>
+        </div>
 
-          {/* Gráfico de barras */}
-          <div className="quadro">
-            <h3 className="font-head text-xl">Entradas e saídas</h3>
-            <p className="mt-1 text-xs text-muted">Últimos 6 meses</p>
-            <div className="mt-5 flex h-40 justify-between gap-2">
-              {fin.fluxo.map((f) => (
-                <div key={f.rotulo} className="flex h-full flex-1 flex-col items-center gap-1">
-                  <div className="flex w-full flex-1 items-end justify-center gap-1">
-                    <div className="w-2.5 rounded-t" style={{ height: `${(f.entradas / maxFluxo) * 100}%`, background: VERDE, minHeight: f.entradas > 0 ? 3 : 0 }} />
-                    <div className="w-2.5 rounded-t" style={{ height: `${(f.saidas / maxFluxo) * 100}%`, background: VERMELHO, minHeight: f.saidas > 0 ? 3 : 0 }} />
+        {/* Rosca */}
+        <div className="dash-cartao">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-medium tracking-tight">Receita por categoria</h3>
+              <p className="text-xs text-muted">De onde vem o dinheiro · este mês</p>
+            </div>
+            <span className="whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-[0.7rem] font-medium text-white">{curto(totalCat)}</span>
+          </div>
+          <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row">
+            <Rosca fatias={fin.receitaCat} />
+            <div className="flex w-full flex-1 flex-col gap-3">
+              {totalCat === 0 && <p className="text-sm text-muted">Sem receitas lançadas neste mês.</p>}
+              {fin.receitaCat.slice(0, 5).map((f) => (
+                <div key={f.nome}>
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="flex min-w-0 items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: f.cor }} /><span className="truncate">{f.nome}</span></span>
+                    <span className="whitespace-nowrap font-medium">{curto(f.total)}</span>
                   </div>
-                  <span className={`text-[0.7rem] ${f.atual ? "font-semibold text-ink" : "text-muted"}`}>{f.rotulo}</span>
+                  <div className="ml-4 mt-1.5 h-1 rounded-full bg-panel-2">
+                    <div className="h-full rounded-full" style={{ width: `${(f.total / totalCat) * 100}%`, background: f.cor }} />
+                  </div>
                 </div>
               ))}
-            </div>
-            <div className="mt-3 flex gap-4 text-xs text-muted">
-              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: VERDE }} />Entradas</span>
-              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: VERMELHO }} />Saídas</span>
-            </div>
-          </div>
-
-          {/* Rosca por categoria */}
-          <div className="quadro">
-            <h3 className="font-head text-xl">Receita por categoria</h3>
-            <p className="mt-1 text-xs text-muted">De onde vem o dinheiro, no mês</p>
-            <div className="mt-5">
-              <Rosca fatias={fin.receitaCat} />
             </div>
           </div>
         </div>

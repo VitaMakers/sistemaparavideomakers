@@ -13,7 +13,7 @@ export type Grupo = {
 export const GRUPOS: Grupo[] = [
   {
     chave: "inicio",
-    label: "Início",
+    label: "Dashboard",
     href: "/app",
     rotas: ["/app"],
     subs: [],
