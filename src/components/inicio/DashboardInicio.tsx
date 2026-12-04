@@ -16,6 +16,7 @@ export type EventoInicio = {
   local: string | null;
   status: string;
   cor?: string | null;
+  dia_inteiro?: boolean | null;
 };
 export type NotificacaoInicio = {
   id: string;
@@ -34,10 +35,36 @@ const VERMELHO = "#a0453a";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const isoDia = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const chaveDia = (iso: string) => isoDia(new Date(iso));
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const venc = (iso: string) =>
   new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+const horaZero = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0;
+
+// Evento de dia inteiro (marcador do banco, ou dados antigos à meia-noite).
+function diaInteiroDe(e: { inicio: string; fim: string | null; dia_inteiro?: boolean | null }) {
+  if (e.dia_inteiro) return true;
+  if (!e.fim) return false;
+  const f = new Date(e.fim);
+  return !Number.isNaN(f.getTime()) && horaZero(new Date(e.inicio)) && horaZero(f);
+}
+
+// Todos os dias (YYYY-MM-DD) que o evento ocupa; fim à meia-noite é exclusivo.
+function diasCobertos(e: { inicio: string; fim: string | null; dia_inteiro?: boolean | null }): string[] {
+  const ini = new Date(e.inicio);
+  const primeiroKey = isoDia(ini);
+  if (!e.fim) return [primeiroKey];
+  const fim = new Date(e.fim);
+  if (Number.isNaN(fim.getTime())) return [primeiroKey];
+  const primeiro = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate());
+  const ultimo = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate());
+  if (horaZero(fim) && fim.getTime() > ini.getTime()) ultimo.setDate(ultimo.getDate() - 1);
+  if (ultimo.getTime() <= primeiro.getTime()) return [primeiroKey];
+  const keys: string[] = [];
+  for (let d = new Date(primeiro), i = 0; d.getTime() <= ultimo.getTime() && i < 370; d.setDate(d.getDate() + 1), i++) {
+    keys.push(isoDia(d));
+  }
+  return keys;
+}
 
 // "R$ 769 mil", "R$ 1,2 mi" — para os números grandes.
 function curto(centavos: number): string {
@@ -206,7 +233,7 @@ export default function DashboardInicio({
   const totalPartes = partes.reduce((n, p) => n + p.valor, 0);
 
   // ---- tarefas de hoje ----
-  const tarefas = eventos.filter((e) => chaveDia(e.inicio) === hojeISO);
+  const tarefas = eventos.filter((e) => diasCobertos(e).includes(hojeISO));
   const feitas = tarefas.filter((e) => e.status === "feito").length;
 
   // ---- calendário da semana ----
@@ -225,8 +252,13 @@ export default function DashboardInicio({
     return s.charAt(0).toUpperCase() + s.slice(1);
   })();
   const daSemana = eventos
-    .map((e) => ({ e, idx: dias.findIndex((d) => d.chave === chaveDia(e.inicio)) }))
-    .filter((x) => x.idx >= 0);
+    .map((e) => {
+      const idxs = diasCobertos(e)
+        .map((k) => dias.findIndex((d) => d.chave === k))
+        .filter((i) => i >= 0);
+      return idxs.length ? { e, ini: Math.min(...idxs), fim: Math.max(...idxs) } : null;
+    })
+    .filter((x): x is { e: EventoInicio; ini: number; fim: number } => x !== null);
   const linhas = daSemana.slice(0, 4);
 
   // ---- calendário do mês (opção do Dashboard) ----
@@ -245,8 +277,7 @@ export default function DashboardInicio({
   const eventosPorDia = (() => {
     const m = new Map<string, EventoInicio[]>();
     for (const e of eventos) {
-      const k = chaveDia(e.inicio);
-      m.set(k, [...(m.get(k) ?? []), e]);
+      for (const k of diasCobertos(e)) m.set(k, [...(m.get(k) ?? []), e]);
     }
     return m;
   })();
@@ -500,20 +531,25 @@ export default function DashboardInicio({
             </div>
             <div className="relative flex min-h-[9.5rem] flex-col gap-2 pb-1">
               {linhas.length === 0 && <p className="py-10 pl-12 text-sm text-muted">Nenhum compromisso nesta semana.</p>}
-              {linhas.map(({ e, idx }, i) => {
-                const inicio = Math.min(idx, 4); // o cartão ocupa 3 colunas
+              {linhas.map(({ e, ini, fim }, i) => {
+                const col0 = Math.min(ini, 6);
+                const col1 = Math.min(Math.max(fim, ini + 2), 6); // mínimo ~3 colunas, sem passar do sábado
+                const diaInteiro = diaInteiroDe(e);
+                const legenda = diaInteiro
+                  ? fim > ini
+                    ? `${dias[ini].rotulo}–${dias[fim].rotulo} · dia inteiro`
+                    : `${dias[ini].rotulo} · dia inteiro`
+                  : `${dias[ini].rotulo}, ${hora(e.inicio)}${e.cliente_nome ? ` · ${e.cliente_nome}` : ""}`;
                 return (
                   <div key={e.id} className="grid grid-cols-[2.6rem_repeat(7,minmax(0,1fr))] items-center">
-                    <span className="text-[0.7rem] text-faint">{hora(e.inicio)}</span>
+                    <span className="text-[0.7rem] text-faint">{diaInteiro ? "" : hora(e.inicio)}</span>
                     <Link
                       href="/app/agenda"
-                      style={e.cor && e.status !== "feito" ? { gridColumn: `${inicio + 2} / span 3`, backgroundColor: e.cor, color: "#fff" } : { gridColumn: `${inicio + 2} / span 3` }}
+                      style={e.cor && e.status !== "feito" ? { gridColumn: `${col0 + 2} / ${col1 + 3}`, backgroundColor: e.cor, color: "#fff" } : { gridColumn: `${col0 + 2} / ${col1 + 3}` }}
                       className={`min-w-0 rounded-xl px-3 py-2 ${e.cor && e.status !== "feito" ? "" : i % 2 === 0 ? "bg-ink text-bg" : "border border-line bg-panel"} ${e.status === "feito" ? "opacity-60" : ""}`}
                     >
                       <div className="truncate text-xs font-medium">{e.titulo}</div>
-                      <div className="truncate text-[0.68rem] opacity-65">
-                        {dias[idx].rotulo}, {hora(e.inicio)}{e.cliente_nome ? ` · ${e.cliente_nome}` : ""}
-                      </div>
+                      <div className="truncate text-[0.68rem] opacity-65">{legenda}</div>
                     </Link>
                   </div>
                 );

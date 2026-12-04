@@ -23,6 +23,7 @@ export type Evento = {
   html_link?: string | null;
   google_sync_id?: string | null;
   cor?: string | null;
+  dia_inteiro?: boolean | null;
 };
 
 type Projeto = { id: string; titulo: string };
@@ -59,6 +60,37 @@ const somaDias = (d: Date, n: number) => {
   x.setDate(x.getDate() + n);
   return x;
 };
+const horaZero = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0;
+
+// Evento de dia inteiro: pelo marcador do banco ou, para dados antigos, quando
+// início e fim caem exatamente à meia-noite (como o Google grava esses eventos).
+function diaInteiroDe(e: { inicio: string; fim: string | null; dia_inteiro?: boolean | null }) {
+  if (e.dia_inteiro) return true;
+  if (!e.fim) return false;
+  const i = new Date(e.inicio);
+  const f = new Date(e.fim);
+  return !Number.isNaN(f.getTime()) && horaZero(i) && horaZero(f);
+}
+
+// Todos os dias (YYYY-MM-DD) que o evento ocupa. No Google o fim de um evento de
+// dia inteiro é "exclusivo" (meia-noite do dia seguinte), então o dia do fim à
+// meia-noite não conta.
+function diasCobertos(e: { inicio: string; fim: string | null; dia_inteiro?: boolean | null }): string[] {
+  const ini = new Date(e.inicio);
+  const primeiroKey = chaveDia(ini);
+  if (!e.fim) return [primeiroKey];
+  const fim = new Date(e.fim);
+  if (Number.isNaN(fim.getTime())) return [primeiroKey];
+  const primeiro = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate());
+  let ultimo = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate());
+  if (horaZero(fim) && fim.getTime() > ini.getTime()) ultimo = somaDias(ultimo, -1);
+  if (ultimo.getTime() <= primeiro.getTime()) return [primeiroKey];
+  const keys: string[] = [];
+  for (let d = primeiro, i = 0; d.getTime() <= ultimo.getTime() && i < 370; d = somaDias(d, 1), i++) {
+    keys.push(chaveDia(d));
+  }
+  return keys;
+}
 
 function diaPorExtenso(d: Date) {
   return maiuscula(d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
@@ -66,6 +98,14 @@ function diaPorExtenso(d: Date) {
 
 function quando(e: Evento) {
   const i = new Date(e.inicio);
+  if (diaInteiroDe(e)) {
+    const dias = diasCobertos(e);
+    if (dias.length > 1) {
+      const f = new Date(dias[dias.length - 1] + "T12:00:00");
+      return `De ${diaPorExtenso(i)} a ${diaPorExtenso(f)}`;
+    }
+    return `${diaPorExtenso(i)} · dia inteiro`;
+  }
   const base = `${diaPorExtenso(i)}, às ${horaDe(i)}`;
   return e.fim ? `${base} até ${horaDe(new Date(e.fim))}` : base;
 }
@@ -201,8 +241,7 @@ export default function AgendaCliente({
     const m = new Map<string, Evento[]>();
     if (!pronto) return m;
     for (const e of emOrdem) {
-      const k = chaveDia(new Date(e.inicio));
-      m.set(k, [...(m.get(k) ?? []), e]);
+      for (const k of diasCobertos(e)) m.set(k, [...(m.get(k) ?? []), e]);
     }
     return m;
   }, [emOrdem, pronto]);
@@ -368,12 +407,13 @@ export default function AgendaCliente({
   // Bloco colorido do evento (grade do mês e da semana), igual ao Google.
   const blocoEvento = (e: Evento) => {
     const temCor = e.status === "marcado" && !!e.cor;
+    const diaInteiro = diaInteiroDe(e);
     return (
       <button
         key={e.id}
         type="button"
         onClick={() => abrir(fichaDe(e))}
-        title={`${horaDe(new Date(e.inicio))} ${e.titulo}${e.status !== "marcado" ? ` (${STATUS[e.status] ?? e.status})` : ""}`}
+        title={`${diaInteiro ? "" : horaDe(new Date(e.inicio)) + " "}${e.titulo}${e.status !== "marcado" ? ` (${STATUS[e.status] ?? e.status})` : ""}`}
         style={temCor ? { backgroundColor: e.cor!, color: "#fff" } : undefined}
         className={`block w-full truncate rounded-lg px-2 py-1 text-left text-xs ${
           e.status === "cancelado"
@@ -385,7 +425,8 @@ export default function AgendaCliente({
                 : "bg-accent-soft text-ink"
         }`}
       >
-        <span className="tabular-nums">{horaDe(new Date(e.inicio))}</span> {e.titulo}
+        {!diaInteiro && <span className="tabular-nums">{horaDe(new Date(e.inicio))} </span>}
+        {e.titulo}
       </button>
     );
   };
@@ -405,7 +446,13 @@ export default function AgendaCliente({
             )}
           </div>
           <div className="mt-0.5 text-sm text-muted">
-            {mostrarDia ? `${diaPorExtenso(i)}, ${horaDe(i)}` : horaDe(i)}
+            {diaInteiroDe(e)
+              ? mostrarDia
+                ? `${diaPorExtenso(i)} · dia inteiro`
+                : "Dia inteiro"
+              : mostrarDia
+                ? `${diaPorExtenso(i)}, ${horaDe(i)}`
+                : horaDe(i)}
             {e.cliente_nome ? ` · ${e.cliente_nome}` : ""}
             {e.local ? ` · ${e.local}` : ""}
           </div>
