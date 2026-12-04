@@ -311,6 +311,9 @@ begin
                         where a.project_id = g.project_id and a.excluido_em is null and a.status = 'ready'), '[]'::jsonb),
     'favoritos', coalesce((select jsonb_agg(s.asset_id) from selections s
                             where s.gallery_id = g.id and p_visitante is not null and s.visitante = p_visitante), '[]'::jsonb),
+    'recados', (select jsonb_object_agg(s.asset_id, s.comentario) from selections s
+                 where s.gallery_id = g.id and p_visitante is not null and s.visitante = p_visitante
+                   and s.comentario is not null),
     'visitante', (select jsonb_build_object('nome', c.nome, 'email', c.email, 'enviada_em', c.enviada_em)
                     from gallery_clients c where c.gallery_id = g.id and c.visitante = p_visitante)
   );

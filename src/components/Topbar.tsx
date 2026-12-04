@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MARCA } from "@/lib/marca";
+import Sininho from "@/components/painel/Sininho";
+import type { Aviso, TipoAviso } from "@/components/painel/avisos";
 
 const nav = [
   { href: "/app", label: "Galerias" },
@@ -16,6 +19,12 @@ const nav = [
   { href: "/app/ajustes", label: "Ajustes" },
 ];
 
+const menuConta = [
+  { href: "/app/ajustes", label: "Ajustes" },
+  { href: "/app/lixeira", label: "Lixeira" },
+  { href: "/app/ajuda", label: "Ajuda" },
+];
+
 function ativo(pathname: string, href: string) {
   if (href === "/app") return pathname === "/app";
   return pathname === href || pathname.startsWith(href + "/");
@@ -24,20 +33,45 @@ function ativo(pathname: string, href: string) {
 export default function Topbar({
   estudio,
   inicial,
+  email,
   slug,
-  usadoGb,
-  capGb,
+  usado,
+  avisos,
+  naoLidas,
+  tiposAviso,
   sair,
 }: {
   estudio: string;
   inicial: string;
+  email: string;
   slug: string | null;
-  usadoGb: number;
-  capGb: number;
+  usado: string | null;
+  avisos: Aviso[];
+  naoLidas: number;
+  tiposAviso: TipoAviso[];
   sair: () => void;
 }) {
   const pathname = usePathname();
-  const pct = capGb > 0 ? Math.min(100, Math.round((usadoGb / capGb) * 100)) : 0;
+  const [menu, setMenu] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setMenu(false), [pathname]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const fora = (e: MouseEvent) => {
+      if (caixa.current && !caixa.current.contains(e.target as Node)) setMenu(false);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", tecla);
+    };
+  }, [menu]);
 
   return (
     <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-line bg-bg/95 px-5 py-4 backdrop-blur md:px-10">
@@ -63,33 +97,65 @@ export default function Topbar({
         })}
       </nav>
 
-      <div className="flex items-center gap-4">
-        <div className="hidden w-[150px] flex-col gap-1.5 lg:flex">
-          <div className="flex justify-between text-[0.72rem] text-muted">
-            <span>Armazenamento</span>
-            <span>
-              {usadoGb} de {capGb} GB
-            </span>
-          </div>
-          <div className="h-[3px] rounded-full bg-line">
-            <div className="h-[3px] rounded-full bg-ink" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
+      <div className="flex items-center gap-3">
         {slug && (
           <a href={`/${slug}`} target="_blank" rel="noreferrer" className="pilula hidden sm:inline-flex">
             Ver meu site<i>↗</i>
           </a>
         )}
-        <form action={sair}>
+
+        <Sininho iniciais={avisos} naoLidasIniciais={naoLidas} tipos={tiposAviso} />
+
+        <div ref={caixa} className="relative">
           <button
-            type="submit"
-            aria-label={`Conta de ${estudio} — sair`}
+            type="button"
+            onClick={() => setMenu(!menu)}
+            aria-haspopup="true"
+            aria-expanded={menu}
+            aria-label={`Conta de ${estudio}`}
+            title="Conta"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-panel-2 text-base font-medium text-ink ring-1 ring-line"
-            title="Sair"
           >
             {inicial}
           </button>
-        </form>
+
+          {menu && (
+            <div className="absolute right-0 top-[3.4rem] z-40 w-64 overflow-hidden rounded-2xl border border-line bg-panel shadow-lg">
+              <div className="border-b border-line px-5 py-4">
+                <div className="truncate text-sm font-medium text-ink">{estudio}</div>
+                {email && <div className="mt-0.5 truncate text-xs text-muted">{email}</div>}
+                {usado && <div className="mt-2 text-xs text-faint">{usado} usados em arquivos</div>}
+              </div>
+              <div className="py-1.5">
+                {slug && (
+                  <a
+                    href={`/${slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block px-5 py-2.5 text-sm text-ink hover:bg-panel-2 sm:hidden"
+                  >
+                    Ver meu site
+                  </a>
+                )}
+                {menuConta.map((m) => (
+                  <Link
+                    key={m.href}
+                    href={m.href}
+                    onClick={() => setMenu(false)}
+                    className="block px-5 py-2.5 text-sm text-ink hover:bg-panel-2"
+                  >
+                    {m.label}
+                  </Link>
+                ))}
+              </div>
+              <form action={sair} className="border-t border-line py-1.5">
+                <button type="submit" className="block w-full px-5 py-2.5 text-left text-sm text-ink hover:bg-panel-2">
+                  Sair
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

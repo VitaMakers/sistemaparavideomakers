@@ -1,13 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { tamanho } from "@/lib/formato";
 import Topbar from "@/components/Topbar";
-
-const capPorPlano: Record<string, number> = {
-  gratis: 5,
-  essencial: 50,
-  pro: 120,
-  studio: 500,
-};
+import { TIPOS_AVISO, tiposLigados, type Aviso } from "@/components/painel/avisos";
 
 async function sair() {
   "use server";
@@ -25,28 +20,51 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const { data: membros } = await supabase
     .from("tenant_members")
-    .select("tenants(nome, slug, plano, storage_usado_bytes)")
+    .select("tenants(nome, slug, storage_usado_bytes, avisos)")
     .limit(1);
-  const tenant = (membros?.[0]?.tenants ?? null) as {
+  const tenant = (membros?.[0]?.tenants ?? null) as unknown as {
     nome: string;
     slug: string;
-    plano: string;
     storage_usado_bytes: number;
+    avisos: Record<string, unknown> | null;
   } | null;
 
   const estudio = tenant?.nome ?? "Meu estúdio";
-  const inicial = estudio.trim().charAt(0).toUpperCase() || "L";
-  const usadoGb = Math.round(((tenant?.storage_usado_bytes ?? 0) / 1e9) * 10) / 10;
-  const capGb = capPorPlano[tenant?.plano ?? "gratis"] ?? 5;
+  const inicial = estudio.trim().charAt(0).toUpperCase() || "T";
+  const usado = tenant?.storage_usado_bytes ?? 0;
+
+  // Avisos do sininho: só os tipos que o estúdio deixou ligados em Ajustes.
+  const ligados = tiposLigados(tenant?.avisos);
+  let avisos: Aviso[] = [];
+  let naoLidas = 0;
+  if (tenant && ligados.length > 0) {
+    const todos = ligados.length === TIPOS_AVISO.length;
+    let lista = supabase
+      .from("atividades")
+      .select("id, tipo, texto, link, lida, criado_em")
+      .order("criado_em", { ascending: false })
+      .limit(20);
+    let conta = supabase.from("atividades").select("id", { count: "exact", head: true }).eq("lida", false);
+    if (!todos) {
+      lista = lista.in("tipo", ligados);
+      conta = conta.in("tipo", ligados);
+    }
+    const [a, c] = await Promise.all([lista, conta]);
+    avisos = (a.data ?? []) as Aviso[];
+    naoLidas = c.count ?? avisos.filter((x) => !x.lida).length;
+  }
 
   return (
     <div className="min-h-screen bg-bg">
       <Topbar
         estudio={estudio}
         inicial={inicial}
+        email={user.email ?? ""}
         slug={tenant?.slug ?? null}
-        usadoGb={usadoGb}
-        capGb={capGb}
+        usado={usado > 0 ? tamanho(usado) : null}
+        avisos={avisos}
+        naoLidas={naoLidas}
+        tiposAviso={ligados}
         sair={sair}
       />
       <main>{children}</main>

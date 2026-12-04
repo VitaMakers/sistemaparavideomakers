@@ -1,29 +1,33 @@
-import PageHeader, { EmBreve } from "@/components/PageHeader";
+import { estudioAtual } from "@/lib/estudio";
+import AgendaCliente, { type Evento } from "@/components/painel/AgendaCliente";
 
-export default function Agenda() {
+export const metadata = { title: "Agenda" };
+
+export default async function Agenda() {
+  const { supabase, estudio } = await estudioAtual();
+
+  const [{ data: eventos }, { data: projetos }] = await Promise.all([
+    supabase
+      .from("eventos")
+      .select("id, titulo, cliente_nome, cliente_whatsapp, inicio, fim, local, notas, valor_centavos, status, project_id")
+      .order("inicio", { ascending: false })
+      .limit(1000),
+    supabase
+      .from("projects")
+      .select("id, titulo")
+      .eq("arquivado", false)
+      .order("criado_em", { ascending: false })
+      .limit(500),
+  ]);
+
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-7 px-5 py-10 md:px-8">
-      <PageHeader
-        eyebrow="Clientes e contratos"
-        titulo="Agenda"
-        acao={
-          <span className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white">
-            + Novo trabalho
-          </span>
-        }
+    <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
+      <AgendaCliente
+        estudioId={estudio.id}
+        estudioNome={estudio.nome}
+        eventos={(eventos ?? []) as Evento[]}
+        projetos={(projetos ?? []) as { id: string; titulo: string }[]}
       />
-      <EmBreve texto="Próximos trabalhos, clientes e contratos com assinatura digital e sinal no Pix entram neste módulo." />
-      <div className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-panel">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-5 px-6 py-5">
-            <div className="h-10 w-10 rounded-lg bg-panel-2" />
-            <div className="flex flex-1 flex-col gap-2">
-              <div className="h-4 w-48 rounded bg-line" />
-              <div className="h-3 w-64 rounded bg-line" />
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

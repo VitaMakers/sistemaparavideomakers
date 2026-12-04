@@ -1,152 +1,79 @@
-import Link from "next/link";
-import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { estudioAtual } from "@/lib/estudio";
+import GaleriasLista, { type ProjetoCartao } from "@/components/projeto/GaleriasLista";
 
-const tipoLabel: Record<string, string> = { foto: "Foto", video: "Vídeo", story: "Story" };
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const urlPublica = (c: string) => `${SUPABASE_URL}/storage/v1/object/public/media/${c}`;
-
-type Galeria = {
+type GaleriaLinha = {
   slug: string | null;
   publicada: boolean | null;
+  visualizacoes: number | null;
+  capa_asset_id: string | null;
 };
 
-type Projeto = {
+type Chaves = { chave_thumb: string | null; chave_preview: string | null; chave_original: string };
+
+type Linha = {
   id: string;
   titulo: string;
   tipo: "foto" | "video" | "story";
   cliente_nome: string | null;
   criado_em: string;
-  galleries: Galeria[] | null;
+  arquivado: boolean;
+  galleries: GaleriaLinha[] | GaleriaLinha | null;
   assets: { count: number }[] | null;
-  capa: { chave_original: string; tipo: string }[] | null;
+  capa: Chaves[] | null;
 };
 
-async function criarGaleria() {
-  "use server";
-  const supabase = await createClient();
-  const { data: tenants } = await supabase.from("tenant_members").select("tenant_id").limit(1);
-  const tenantId = tenants?.[0]?.tenant_id;
-  if (!tenantId) return;
-  await supabase.from("projects").insert({
-    tenant_id: tenantId,
-    titulo: "Nova galeria",
-    tipo: "foto",
-  });
-  revalidatePath("/app");
-}
-
 export default async function Galerias() {
-  const supabase = await createClient();
+  const { supabase, estudio } = await estudioAtual();
+
   const { data: projetos } = await supabase
     .from("projects")
-    .select("id, titulo, tipo, cliente_nome, criado_em, galleries(slug, publicada), assets!project_id(count), capa:assets!project_id(chave_original, tipo)")
+    .select(
+      "id, titulo, tipo, cliente_nome, criado_em, arquivado, galleries(slug, publicada, visualizacoes, capa_asset_id), assets!project_id(count), capa:assets!project_id(chave_thumb, chave_preview, chave_original, tipo)",
+    )
+    .is("assets.excluido_em", null)
     .eq("capa.tipo", "image")
+    .is("capa.excluido_em", null)
     .order("ordem", { referencedTable: "capa", ascending: true })
     .limit(1, { referencedTable: "capa" })
-    .eq("arquivado", false)
     .order("criado_em", { ascending: false });
 
-  const lista = (projetos ?? []) as Projeto[];
-  const total = lista.length;
-  const publicadas = lista.filter((p) => p.galleries?.some((g) => g.publicada)).length;
-  const arquivos = lista.reduce((n, p) => n + (p.assets?.[0]?.count ?? 0), 0);
+  const linhas = (projetos ?? []) as unknown as Linha[];
+  const galeriaDe = (l: Linha): GaleriaLinha | null =>
+    Array.isArray(l.galleries) ? (l.galleries[0] ?? null) : l.galleries;
 
-  const stats = [
-    { rotulo: "Galerias", valor: String(total) },
-    { rotulo: "No ar", valor: String(publicadas) },
-    { rotulo: "Arquivos", valor: arquivos.toLocaleString("pt-BR") },
-  ];
+  // Capa escolhida à mão nos ajustes da galeria tem prioridade sobre a primeira foto.
+  const idsCapa = linhas.map((l) => galeriaDe(l)?.capa_asset_id).filter((x): x is string => !!x);
+  const capas = new Map<string, Chaves>();
+  if (idsCapa.length) {
+    const { data } = await supabase
+      .from("assets")
+      .select("id, chave_thumb, chave_preview, chave_original")
+      .in("id", idsCapa)
+      .is("excluido_em", null);
+    for (const a of (data ?? []) as (Chaves & { id: string })[]) capas.set(a.id, a);
+  }
 
-  return (
-    <div className="mx-auto max-w-[1280px] px-5 py-10 md:px-10 md:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <div className="olho">Seu estúdio</div>
-          <h1 className="mt-3 font-head text-4xl leading-none md:text-[3.4rem]">
-            Suas <span className="fat">galerias.</span>
-          </h1>
-        </div>
-        <form action={criarGaleria}>
-          <button className="pilula">
-            Nova galeria<i>+</i>
-          </button>
-        </form>
-      </div>
+  const { count: naLixeira } = await supabase
+    .from("assets")
+    .select("id", { count: "exact", head: true })
+    .not("excluido_em", "is", null);
 
-      <div className="mt-10 grid grid-cols-3 gap-x-6 border-t border-line">
-        {stats.map((s) => (
-          <div key={s.rotulo} className="pt-6">
-            <div className="fat text-4xl leading-none md:text-5xl">{s.valor}</div>
-            <div className="mt-2 text-sm text-muted">{s.rotulo}</div>
-          </div>
-        ))}
-      </div>
+  const lista: ProjetoCartao[] = linhas.map((l) => {
+    const g = galeriaDe(l);
+    const c = (g?.capa_asset_id ? capas.get(g.capa_asset_id) : undefined) ?? l.capa?.[0] ?? null;
+    return {
+      id: l.id,
+      titulo: l.titulo,
+      tipo: l.tipo,
+      cliente_nome: l.cliente_nome,
+      criado_em: l.criado_em,
+      arquivado: l.arquivado,
+      publicada: !!g?.publicada,
+      visualizacoes: g?.visualizacoes ?? 0,
+      arquivos: l.assets?.[0]?.count ?? 0,
+      capa: c ? (c.chave_thumb ?? c.chave_preview ?? c.chave_original) : null,
+    };
+  });
 
-      {total === 0 ? (
-        <div className="mt-12 rounded-2xl bg-panel-2 px-6 py-20 text-center">
-          <div className="font-head text-3xl md:text-4xl">
-            Nenhuma galeria <span className="fat">ainda.</span>
-          </div>
-          <p className="mx-auto mt-4 max-w-sm text-muted">
-            Crie a primeira galeria para subir fotos e vídeos e enviar o link para o cliente.
-          </p>
-          <form action={criarGaleria} className="mt-7">
-            <button className="pilula">
-              Nova galeria<i>+</i>
-            </button>
-          </form>
-        </div>
-      ) : (
-        <div className="mt-12 grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-          {lista.map((p) => {
-            const qtd = p.assets?.[0]?.count ?? 0;
-            const noAr = p.galleries?.some((g) => g.publicada);
-            const capa = p.capa?.[0]?.chave_original;
-            return (
-              <Link key={p.id} href={`/app/projeto/${p.id}`} className="group block">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-panel-2">
-                  {capa ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={urlPublica(capa)}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <span className="absolute inset-0 flex items-center justify-center text-sm text-faint">
-                      Sem fotos ainda
-                    </span>
-                  )}
-                  <span className="absolute left-4 top-4 rounded-full bg-bg/90 px-3 py-1 text-[0.72rem] text-ink">
-                    {tipoLabel[p.tipo]}
-                  </span>
-                  <span
-                    className={`absolute right-4 top-4 rounded-full px-3 py-1 text-[0.72rem] ${
-                      noAr ? "bg-ink text-bg" : "bg-bg/90 text-ink"
-                    }`}
-                  >
-                    {noAr ? "No ar" : "Rascunho"}
-                  </span>
-                </div>
-                <div className="mt-4 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-head text-[1.35rem] leading-snug">{p.titulo}</h3>
-                    <div className="mt-1 text-sm text-muted">
-                      {p.cliente_nome ?? "Sem cliente"} · {qtd} {qtd === 1 ? "arquivo" : "arquivos"} ·{" "}
-                      {new Date(p.criado_em).toLocaleDateString("pt-BR")}
-                    </div>
-                  </div>
-                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full ring-1 ring-line transition group-hover:bg-ink group-hover:text-bg">
-                    ↗
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  return <GaleriasLista tenantId={estudio.id} projetos={lista} naLixeira={naLixeira ?? 0} />;
 }
