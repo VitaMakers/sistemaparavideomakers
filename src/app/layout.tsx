@@ -15,7 +15,7 @@ const fraunces = Fraunces({
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-site", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Luma — entrega de mídia para criadores",
+  title: "Tona — entrega de mídia para criadores",
   description:
     "Galerias de cliente, site e venda de fotos e vídeos. Feito para fotógrafos, videomakers e storymakers no Brasil.",
 };

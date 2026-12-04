@@ -8,7 +8,7 @@ export default async function Cartao() {
     .select("tenants(nome, slug)")
     .limit(1);
   const tenant = (membros?.[0]?.tenants ?? null) as { nome: string; slug: string } | null;
-  const endereco = tenant?.slug ? `${tenant.slug}.luma.art/cartao` : "seuestudio.luma.art/cartao";
+  const endereco = tenant?.slug ? `${tenant.slug}.tona.art/cartao` : "seuestudio.tona.art/cartao";
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-7 px-5 py-10 md:px-8">

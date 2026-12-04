@@ -42,7 +42,7 @@ export default async function Ajustes() {
   const capGb = capPorPlano[plano] ?? 5;
   const usadoGb = Math.round(((tenant?.storage_usado_bytes ?? 0) / 1e9) * 10) / 10;
   const pct = Math.min(100, Math.round((usadoGb / capGb) * 100));
-  const endereco = tenant?.dominio ?? (tenant?.slug ? `${tenant.slug}.luma.art` : "seuestudio.luma.art");
+  const endereco = tenant?.dominio ?? (tenant?.slug ? `${tenant.slug}.tona.art` : "seuestudio.tona.art");
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-7 px-5 py-10 md:px-8">
@@ -74,7 +74,7 @@ export default async function Ajustes() {
           <div className="text-[0.7rem] uppercase tracking-[0.22em] text-muted">Endereço</div>
           <div className="font-head text-3xl leading-tight">{endereco}</div>
           <div className="text-sm font-semibold text-accent">
-            {tenant?.dominio ? "Domínio próprio conectado" : "Endereço Luma ativo"}
+            {tenant?.dominio ? "Domínio próprio conectado" : "Endereço Tona ativo"}
           </div>
           <span className="mt-1 self-start rounded-full border border-ink px-5 py-3 text-sm">
             Gerenciar domínio

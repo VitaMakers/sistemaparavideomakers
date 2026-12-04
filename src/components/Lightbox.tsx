@@ -43,7 +43,7 @@ export default function Lightbox({
           </span>
           {/* marca d'água de exemplo */}
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-2xl font-semibold tracking-widest text-white/20">
-            LUMA
+            TONA
           </span>
         </div>
 

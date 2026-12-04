@@ -37,7 +37,7 @@ export default function GalleryClient({ gallery }: { gallery: MockGallery }) {
         <span className="relative block h-5 w-5 flex-none rounded-full bg-accent">
           <span className="absolute inset-[6px] rounded-full bg-panel" />
         </span>
-        <span className="font-head text-base font-semibold">Luma</span>
+        <span className="font-head text-base font-semibold">Tona</span>
         <div className="flex-1" />
         <span className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-muted">
           {selected.size} selecionadas
