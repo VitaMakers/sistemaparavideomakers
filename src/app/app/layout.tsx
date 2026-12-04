@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tamanho } from "@/lib/formato";
 import Topbar from "@/components/Topbar";
+import SubNav from "@/components/painel/SubNav";
 import { TIPOS_AVISO, tiposLigados, type Aviso } from "@/components/painel/avisos";
 
 async function sair() {
@@ -67,6 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         tiposAviso={ligados}
         sair={sair}
       />
+      <SubNav />
       <main>{children}</main>
     </div>
   );

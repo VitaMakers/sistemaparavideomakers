@@ -6,29 +6,9 @@ import { usePathname } from "next/navigation";
 import { MARCA } from "@/lib/marca";
 import Sininho from "@/components/painel/Sininho";
 import type { Aviso, TipoAviso } from "@/components/painel/avisos";
+import { GRUPOS, grupoAtivo } from "@/components/painel/navegacao";
 
-const nav = [
-  { href: "/app", label: "Galerias" },
-  { href: "/app/site", label: "Site" },
-  { href: "/app/historias", label: "Histórias" },
-  { href: "/app/loja", label: "Loja" },
-  { href: "/app/agenda", label: "Agenda" },
-  { href: "/app/avaliacoes", label: "Avaliações" },
-  { href: "/app/analises", label: "Análises" },
-  { href: "/app/cartao", label: "Cartão" },
-  { href: "/app/ajustes", label: "Ajustes" },
-];
-
-const menuConta = [
-  { href: "/app/ajustes", label: "Ajustes" },
-  { href: "/app/lixeira", label: "Lixeira" },
-  { href: "/app/ajuda", label: "Ajuda" },
-];
-
-function ativo(pathname: string, href: string) {
-  if (href === "/app") return pathname === "/app";
-  return pathname === href || pathname.startsWith(href + "/");
-}
+const menuConta = [{ href: "/app/ajuda", label: "Ajuda" }];
 
 export default function Topbar({
   estudio,
@@ -52,6 +32,7 @@ export default function Topbar({
   sair: () => void;
 }) {
   const pathname = usePathname();
+  const grupo = grupoAtivo(pathname);
   const [menu, setMenu] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
 
@@ -80,18 +61,18 @@ export default function Topbar({
       </Link>
 
       <nav aria-label="Seções do sistema" className="order-3 -mx-5 flex w-full gap-6 overflow-x-auto px-5 no-scrollbar md:order-none md:mx-0 md:w-auto md:flex-wrap md:gap-x-7 md:overflow-visible md:px-0">
-        {nav.map((n) => {
-          const on = ativo(pathname, n.href);
+        {GRUPOS.map((g) => {
+          const on = grupo?.chave === g.chave;
           return (
             <Link
-              key={n.href}
-              href={n.href}
+              key={g.chave}
+              href={g.href}
               aria-current={on ? "page" : undefined}
               className={`whitespace-nowrap border-b-2 py-2 text-[0.95rem] transition ${
                 on ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink"
               }`}
             >
-              {n.label}
+              {g.label}
             </Link>
           );
         })}

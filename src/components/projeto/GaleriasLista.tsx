@@ -139,18 +139,16 @@ export default function GaleriasLista({
     router.refresh();
   }
 
+  const vazio = projetos.length === 0;
+
   const botaoNova = (
     <button type="button" className="pilula" onClick={() => setCriando(true)}>
       Nova galeria<i>+</i>
     </button>
   );
 
-  return (
-    <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
-      <PageHeader eyebrow="Seu estúdio" titulo="Suas galerias" acao={botaoNova} />
-
-      {criando && (
-        <form onSubmit={criar} className="quadro mt-8">
+  const formNova = criando && (
+    <form onSubmit={criar} className="quadro mt-8">
           <div className="font-head text-2xl">Nova galeria</div>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             <div>
@@ -205,8 +203,72 @@ export default function GaleriasLista({
             </button>
           </div>
         </form>
+  );
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
+      <PageHeader
+        eyebrow="Seu estúdio"
+        titulo={vazio ? "Bem-vindo ao seu estúdio" : "Suas galerias"}
+        acao={vazio ? undefined : botaoNova}
+      />
+
+      {formNova}
+
+      {erro && (
+        <p className="mt-4 text-sm text-red-700" role="alert">
+          {erro}
+        </p>
       )}
 
+      {vazio && !criando && (
+        <>
+          <p className="mt-4 max-w-xl text-muted">
+            Três passos para começar. O primeiro leva um minuto.
+          </p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            <div className="quadro flex flex-col ring-2 ring-ink">
+              <div className="fat text-3xl leading-none text-muted">1</div>
+              <h3 className="mt-4 font-head text-xl">Crie sua primeira galeria</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                Suba fotos e vídeos e envie um link pronto para o cliente escolher e baixar.
+              </p>
+              <div className="mt-5">
+                <button type="button" className="botao" onClick={() => setCriando(true)}>
+                  Criar galeria
+                </button>
+              </div>
+            </div>
+            <div className="quadro flex flex-col">
+              <div className="fat text-3xl leading-none text-muted">2</div>
+              <h3 className="mt-4 font-head text-xl">Monte seu site</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                Escolha um modelo pronto e publique seu portfólio com o seu endereço.
+              </p>
+              <div className="mt-5">
+                <Link href="/app/site" className="botao claro">
+                  Ir para o site
+                </Link>
+              </div>
+            </div>
+            <div className="quadro flex flex-col">
+              <div className="fat text-3xl leading-none text-muted">3</div>
+              <h3 className="mt-4 font-head text-xl">Receba por Pix</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                Cadastre sua chave e venda fotos direto na sua conta, sem intermediário.
+              </p>
+              <div className="mt-5">
+                <Link href="/app/ajustes" className="botao claro">
+                  Abrir ajustes
+                </Link>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {!vazio && (
+        <>
       <div className="mt-10 grid grid-cols-3 gap-x-6 border-t border-line">
         {stats.map((s) => (
           <div key={s.rotulo} className="pt-6">
@@ -246,23 +308,7 @@ export default function GaleriasLista({
         </Link>
       </div>
 
-      {erro && (
-        <p className="mt-4 text-sm text-red-700" role="alert">
-          {erro}
-        </p>
-      )}
-
-      {projetos.length === 0 ? (
-        <div className="mt-10 rounded-2xl bg-panel-2 px-6 py-20 text-center">
-          <div className="font-head text-3xl md:text-4xl">
-            Nenhuma galeria <span className="fat">ainda.</span>
-          </div>
-          <p className="mx-auto mt-4 max-w-sm text-muted">
-            Crie a primeira galeria para subir fotos e vídeos e enviar o link para o cliente.
-          </p>
-          <div className="mt-7">{botaoNova}</div>
-        </div>
-      ) : visiveis.length === 0 ? (
+      {visiveis.length === 0 ? (
         <div className="mt-10 rounded-2xl bg-panel-2 px-6 py-14 text-center text-muted">
           {busca.trim()
             ? "Nenhuma galeria encontrada com essa busca."
@@ -371,6 +417,8 @@ export default function GaleriasLista({
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );
