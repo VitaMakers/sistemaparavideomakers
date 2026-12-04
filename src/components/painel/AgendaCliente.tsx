@@ -22,6 +22,7 @@ export type Evento = {
   origem?: string;
   html_link?: string | null;
   google_sync_id?: string | null;
+  cor?: string | null;
 };
 
 type Projeto = { id: string; titulo: string };
@@ -48,6 +49,16 @@ const dois = (n: number) => String(n).padStart(2, "0");
 const chaveDia = (d: Date) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 const horaDe = (d: Date) => `${dois(d.getHours())}:${dois(d.getMinutes())}`;
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const inicioSemana = (d: Date) => {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - x.getDay()); // volta para domingo
+  return x;
+};
+const somaDias = (d: Date, n: number) => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+};
 
 function diaPorExtenso(d: Date) {
   return maiuscula(d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }));
@@ -165,10 +176,13 @@ export default function AgendaCliente({
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
+  const [modo, setModo] = useState<"mes" | "semana">("mes");
+  const [refSemana, setRefSemana] = useState<Date>(new Date(2000, 0, 1)); // domingo da semana em foco
 
   useEffect(() => {
     const h = new Date();
     setMes({ ano: h.getFullYear(), mes: h.getMonth() });
+    setRefSemana(inicioSemana(h));
     setPronto(true);
   }, []);
 
@@ -209,6 +223,22 @@ export default function AgendaCliente({
 
   const diasDoMesComEventos = celulas.filter((c) => c.doMes && porDia.has(c.chave));
 
+  // Semana em foco: 7 dias de domingo a sábado.
+  const diasSemana = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => {
+      const d = somaDias(refSemana, i);
+      return { data: d, chave: chaveDia(d) };
+    }),
+    [refSemana],
+  );
+  const tituloSemana = useMemo(() => {
+    const fim = somaDias(refSemana, 6);
+    const mesmoMes = refSemana.getMonth() === fim.getMonth();
+    const ini = refSemana.toLocaleDateString("pt-BR", { day: "numeric", month: mesmoMes ? undefined : "short" });
+    const f = fim.toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+    return `${ini} – ${f}`;
+  }, [refSemana]);
+
   const proximos = useMemo(() => {
     if (!pronto) return [];
     const agora = Date.now();
@@ -228,9 +258,14 @@ export default function AgendaCliente({
     const d = new Date(mes.ano, mes.mes + delta, 1);
     setMes({ ano: d.getFullYear(), mes: d.getMonth() });
   };
+  const navegar = (delta: number) => {
+    if (modo === "mes") mudarMes(delta);
+    else setRefSemana((s) => somaDias(s, 7 * delta));
+  };
   const irParaHoje = () => {
     const h = new Date();
     setMes({ ano: h.getFullYear(), mes: h.getMonth() });
+    setRefSemana(inicioSemana(h));
   };
 
   // Reflete no Google Agenda (se conectado). Silencioso: não trava a tela.
@@ -330,12 +365,40 @@ export default function AgendaCliente({
   const ehGoogle = eventoDaFicha?.origem === "google";
   const nomeProjeto = (id: string | null) => projetos.find((p) => p.id === id)?.titulo ?? null;
 
+  // Bloco colorido do evento (grade do mês e da semana), igual ao Google.
+  const blocoEvento = (e: Evento) => {
+    const temCor = e.status === "marcado" && !!e.cor;
+    return (
+      <button
+        key={e.id}
+        type="button"
+        onClick={() => abrir(fichaDe(e))}
+        title={`${horaDe(new Date(e.inicio))} ${e.titulo}${e.status !== "marcado" ? ` (${STATUS[e.status] ?? e.status})` : ""}`}
+        style={temCor ? { backgroundColor: e.cor!, color: "#fff" } : undefined}
+        className={`block w-full truncate rounded-lg px-2 py-1 text-left text-xs ${
+          e.status === "cancelado"
+            ? "bg-panel-2 text-faint line-through"
+            : e.status === "feito"
+              ? "bg-panel-2 text-muted"
+              : temCor
+                ? ""
+                : "bg-accent-soft text-ink"
+        }`}
+      >
+        <span className="tabular-nums">{horaDe(new Date(e.inicio))}</span> {e.titulo}
+      </button>
+    );
+  };
+
   const linha = (e: Evento, mostrarDia: boolean) => {
     const i = new Date(e.inicio);
     return (
       <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
         <button type="button" onClick={() => abrir(fichaDe(e))} className="min-w-0 flex-1 basis-56 text-left">
           <div className={`flex items-center gap-2 font-medium ${e.status === "cancelado" ? "text-muted line-through" : "text-ink"}`}>
+            {e.cor && e.status === "marcado" && (
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.cor }} aria-hidden />
+            )}
             <span className="truncate">{e.titulo}</span>
             {e.origem === "google" && (
               <span className="shrink-0 rounded-full bg-panel-2 px-2 py-0.5 text-[0.65rem] font-normal text-muted">Google</span>
@@ -396,21 +459,93 @@ export default function AgendaCliente({
           <section className="quadro !p-0" aria-label="Calendário do mês">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 md:px-6">
               <h2 className="font-head text-2xl" aria-live="polite">
-                {tituloMes}
+                {modo === "mes" ? tituloMes : tituloSemana}
               </h2>
               <div className="flex items-center gap-2">
-                <button type="button" className="botao claro !px-4" onClick={() => mudarMes(-1)} aria-label="Mês anterior">
+                <div className="mr-1 flex rounded-full border border-line p-0.5 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setModo("mes")}
+                    className={`rounded-full px-3 py-1.5 ${modo === "mes" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                  >
+                    Mês
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModo("semana")}
+                    className={`rounded-full px-3 py-1.5 ${modo === "semana" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                  >
+                    Semana
+                  </button>
+                </div>
+                <button type="button" className="botao claro !px-4" onClick={() => navegar(-1)} aria-label={modo === "mes" ? "Mês anterior" : "Semana anterior"}>
                   ←
                 </button>
                 <button type="button" className="botao claro" onClick={irParaHoje}>
                   Hoje
                 </button>
-                <button type="button" className="botao claro !px-4" onClick={() => mudarMes(1)} aria-label="Próximo mês">
+                <button type="button" className="botao claro !px-4" onClick={() => navegar(1)} aria-label={modo === "mes" ? "Próximo mês" : "Próxima semana"}>
                   →
                 </button>
               </div>
             </div>
 
+            {/* Visão por semana: 7 colunas, igual ao Google */}
+            {modo === "semana" && (
+              <div className="border-t border-line">
+                <div className="hidden grid-cols-7 border-b border-line text-center text-xs uppercase tracking-[0.14em] text-muted sm:grid">
+                  {diasSemana.map((c) => (
+                    <div key={c.chave} className={`py-2.5 ${c.chave === hoje ? "text-ink" : ""}`}>
+                      {SEMANA[c.data.getDay()]} {c.data.getDate()}
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-7">
+                  {diasSemana.map((c, i) => {
+                    const doDia = porDia.get(c.chave) ?? [];
+                    const ehHoje = c.chave === hoje;
+                    return (
+                      <div
+                        key={c.chave}
+                        className={`group relative min-h-[120px] border-line p-2 sm:min-h-[420px] ${i % 7 !== 6 ? "sm:border-r" : ""} border-b`}
+                      >
+                        <div className="mb-2 flex items-center justify-between sm:hidden">
+                          <span className={`text-sm font-medium ${ehHoje ? "text-ink" : "text-muted"}`}>
+                            {diaPorExtenso(c.data)}
+                          </span>
+                          {ehHoje && <span className="etiqueta alerta">Hoje</span>}
+                        </div>
+                        <div className="hidden sm:mb-1 sm:block">
+                          <span
+                            className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${
+                              ehHoje ? "bg-ink font-medium text-bg" : "text-faint"
+                            }`}
+                          >
+                            {c.data.getDate()}
+                          </span>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          {doDia.length === 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => abrir(fichaNova(c.chave))}
+                              className="rounded-lg py-1 text-left text-xs text-faint opacity-0 transition hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                            >
+                              + compromisso
+                            </button>
+                          ) : (
+                            doDia.map((e) => blocoEvento(e))
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {modo === "mes" && (
+            <>
             {/* Telas largas: grade do mês */}
             <div className="hidden border-t border-line md:block">
               <div className="grid grid-cols-7 border-b border-line text-center text-xs uppercase tracking-[0.14em] text-muted">
@@ -451,23 +586,7 @@ export default function AgendaCliente({
                         </button>
                       </div>
                       <div className="mt-1 flex flex-col gap-1">
-                        {doDia.slice(0, 3).map((e) => (
-                          <button
-                            key={e.id}
-                            type="button"
-                            onClick={() => abrir(fichaDe(e))}
-                            title={`${horaDe(new Date(e.inicio))} ${e.titulo}${e.status !== "marcado" ? ` (${STATUS[e.status] ?? e.status})` : ""}`}
-                            className={`truncate rounded-lg px-2 py-1 text-left text-xs ${
-                              e.status === "cancelado"
-                                ? "bg-panel-2 text-faint line-through"
-                                : e.status === "feito"
-                                  ? "bg-panel-2 text-muted"
-                                  : "bg-accent-soft text-ink"
-                            }`}
-                          >
-                            <span className="tabular-nums">{horaDe(new Date(e.inicio))}</span> {e.titulo}
-                          </button>
-                        ))}
+                        {doDia.slice(0, 3).map((e) => blocoEvento(e))}
                         {doDia.length > 3 && (
                           <button type="button" onClick={() => abrir(fichaDe(doDia[3]))} className="px-2 text-left text-xs text-muted hover:text-ink">
                             mais {doDia.length - 3}
@@ -496,6 +615,8 @@ export default function AgendaCliente({
                 ))
               )}
             </div>
+            </>
+            )}
           </section>
 
           <div className="flex flex-col gap-6">

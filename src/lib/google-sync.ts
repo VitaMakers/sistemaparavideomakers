@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { inicioFim, listarEventos, renovarToken, type EventoGoogle } from "./google";
+import { corDoCalendario, inicioFim, listarCoresEvento, listarEventos, renovarToken, type EventoGoogle } from "./google";
 
 export type ContaGoogle = {
   tenant_id: string;
@@ -42,7 +42,11 @@ export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle):
   const agora = Date.now();
   const timeMin = new Date(agora - 60 * 86400000).toISOString();
   const timeMax = new Date(agora + 240 * 86400000).toISOString();
-  const eventos = await listarEventos(access, conta.calendar_id, timeMin, timeMax);
+  const [eventos, cores, corPadrao] = await Promise.all([
+    listarEventos(access, conta.calendar_id, timeMin, timeMax),
+    listarCoresEvento(access),
+    corDoCalendario(access, conta.calendar_id),
+  ]);
 
   const paraGravar: Record<string, unknown>[] = [];
   const cancelados: string[] = [];
@@ -65,6 +69,7 @@ export async function sincronizar(supabase: SupabaseClient, conta: ContaGoogle):
       local: e.location ?? null,
       notas: e.description ?? null,
       html_link: e.htmlLink ?? null,
+      cor: e.colorId ? cores[e.colorId] ?? corPadrao : corPadrao,
       status: "marcado",
     });
   }

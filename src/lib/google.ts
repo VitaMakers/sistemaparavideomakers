@@ -96,10 +96,41 @@ export type EventoGoogle = {
   description?: string;
   location?: string;
   htmlLink?: string;
+  colorId?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
   extendedProperties?: { private?: Record<string, string>; shared?: Record<string, string> };
 };
+
+// Cor padrão do calendário (hex). Eventos sem cor própria usam essa, igual ao
+// Google. Pode exigir permissão extra; se falhar, devolve null (sem cor padrão).
+export async function corDoCalendario(access_token: string, calendarId: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${API}/users/me/calendarList/${encodeURIComponent(calendarId)}`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { backgroundColor?: string };
+    return j.backgroundColor ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Paleta de cores de evento do Google: { colorId: "#hex" }. Funciona com o
+// escopo de eventos; se falhar, devolve vazio (os eventos ficam sem cor).
+export async function listarCoresEvento(access_token: string): Promise<Record<string, string>> {
+  try {
+    const r = await fetch(`${API}/colors`, { headers: { Authorization: `Bearer ${access_token}` } });
+    if (!r.ok) return {};
+    const j = (await r.json()) as { event?: Record<string, { background?: string }> };
+    const mapa: Record<string, string> = {};
+    for (const [k, v] of Object.entries(j.event ?? {})) if (v.background) mapa[k] = v.background;
+    return mapa;
+  } catch {
+    return {};
+  }
+}
 
 // Compromisso da Tona no formato que o Google entende.
 export type CompromissoTona = {

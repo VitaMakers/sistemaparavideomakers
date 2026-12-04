@@ -34,7 +34,7 @@ export default async function Inicio() {
       supabase.from("fin_lancamentos").select(SELECT_FIN).eq("tipo", "receita").eq("pago", false),
       supabase
         .from("eventos")
-        .select("id, titulo, cliente_nome, inicio, fim, local, status")
+        .select("id, titulo, cliente_nome, inicio, fim, local, status, cor")
         .neq("status", "cancelado")
         .gte("inicio", agendaDe)
         .lt("inicio", agendaAte)
