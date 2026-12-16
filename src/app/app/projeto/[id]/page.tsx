@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { estudioAtual } from "@/lib/estudio";
 import ProjetoCabecalho from "@/components/projeto/ProjetoCabecalho";
 import AjustesGaleria from "@/components/projeto/AjustesGaleria";
+import DesignGaleria from "@/components/projeto/DesignGaleria";
 import Midias from "@/components/projeto/Midias";
 import Favoritas from "@/components/projeto/Favoritas";
 import {
@@ -112,6 +113,11 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
   const capa =
     (galeria?.capa_asset_id && midias.find((m) => m.id === galeria.capa_asset_id)) || null;
 
+  const thumbs = midias
+    .filter((m) => m.tipo === "image")
+    .slice(0, 8)
+    .map((m) => miniatura(m));
+
   return (
     <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
       <ProjetoCabecalho
@@ -133,11 +139,20 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
         visitantes={visitantes}
         escolhas={escolhas}
       />
-      <AjustesGaleria
+      <DesignGaleria
         tenantId={estudio.id}
         projectId={projeto.id}
         galeria={galeria}
         capa={capa}
+        estudio={estudio.nome}
+        titulo={projeto.titulo}
+        cliente={projeto.cliente_nome}
+        thumbs={thumbs}
+      />
+      <AjustesGaleria
+        tenantId={estudio.id}
+        projectId={projeto.id}
+        galeria={galeria}
         temPix={!!estudio.pix_chave}
       />
     </div>

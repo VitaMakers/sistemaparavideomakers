@@ -19,6 +19,8 @@ export type Estilo = {
   capa?: "cheia" | "lado" | "classica" | "simples";
   grade?: "mosaico" | "quadrada" | "compacta";
   fundo?: "claro" | "escuro";
+  titulo_tam?: "pequeno" | "medio" | "grande";
+  espacamento?: "pequeno" | "medio" | "grande";
   // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
   mostrar_compartilhar?: boolean;
   mostrar_cartao?: boolean;

@@ -47,6 +47,8 @@ export type DadosGaleria = {
     capa?: string;
     grade?: string;
     fundo?: string;
+    titulo_tam?: string;
+    espacamento?: string;
     mostrar_compartilhar?: boolean;
     mostrar_cartao?: boolean;
     mostrar_nome_capa?: boolean;
@@ -492,12 +494,32 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const comentariosAtivos = dados.estilo?.comentarios !== false;
   const grade = dados.estilo?.grade ?? "mosaico";
   const quadrada = grade === "quadrada";
-  const classeGrade =
-    grade === "quadrada"
-      ? "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4"
-      : grade === "compacta"
-        ? "columns-3 gap-1.5 sm:columns-4 md:gap-2 lg:columns-6 [&>*]:mb-1.5 md:[&>*]:mb-2"
-        : "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3";
+  const espacamento = dados.estilo?.espacamento ?? "medio";
+  const GRADES: Record<string, Record<string, string>> = {
+    mosaico: {
+      pequeno: "columns-2 gap-1 sm:columns-3 md:gap-1.5 lg:columns-4 [&>*]:mb-1 md:[&>*]:mb-1.5",
+      medio: "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3",
+      grande: "columns-2 gap-4 sm:columns-3 md:gap-5 lg:columns-4 [&>*]:mb-4 md:[&>*]:mb-5",
+    },
+    quadrada: {
+      pequeno: "grid grid-cols-2 gap-1 sm:grid-cols-3 md:gap-1.5 lg:grid-cols-4",
+      medio: "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4",
+      grande: "grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-5 lg:grid-cols-4",
+    },
+    compacta: {
+      pequeno: "columns-3 gap-1 sm:columns-4 md:gap-1.5 lg:columns-6 [&>*]:mb-1 md:[&>*]:mb-1.5",
+      medio: "columns-3 gap-1.5 sm:columns-4 md:gap-2 lg:columns-6 [&>*]:mb-1.5 md:[&>*]:mb-2",
+      grande: "columns-3 gap-3 sm:columns-4 md:gap-4 lg:columns-6 [&>*]:mb-3 md:[&>*]:mb-4",
+    },
+  };
+  const classeGrade = GRADES[grade]?.[espacamento] ?? GRADES.mosaico.medio;
+  const tamTitulo = dados.estilo?.titulo_tam ?? "medio";
+  const TITULOS: Record<string, string> = {
+    pequeno: "text-4xl md:text-6xl",
+    medio: "text-5xl md:text-8xl",
+    grande: "text-6xl md:text-9xl",
+  };
+  const classeTitulo = TITULOS[tamTitulo] ?? TITULOS.medio;
   const rotulos: [string, string] = venda ? ["Quero esta", "Escolhida"] : ["Favoritar", "Favorita"];
 
   return (
@@ -530,7 +552,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             {mostrarNome && (
               <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
             )}
-            <h1 className="mt-3 max-w-4xl font-head text-5xl leading-[0.95] md:text-8xl">{dados.titulo}</h1>
+            <h1 className={`mt-3 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-white/85">{dados.cliente}</p>}
           </div>
         </header>
@@ -538,7 +560,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         <header className="grid items-stretch md:grid-cols-2">
           <div className="flex flex-col justify-center px-6 py-14 md:px-12">
             {mostrarNome && <div className="olho">{dados.estudio}</div>}
-            <h1 className="mt-4 font-head text-5xl leading-[0.95] md:text-7xl">{dados.titulo}</h1>
+            <h1 className={`mt-4 font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -553,13 +575,13 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             alt=""
             className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm"
           />
-          <h1 className="mx-auto mt-7 max-w-4xl font-head text-4xl leading-[0.98] md:text-6xl">{dados.titulo}</h1>
+          <h1 className={`mx-auto mt-7 max-w-4xl font-head leading-[0.98] ${classeTitulo}`}>{dados.titulo}</h1>
           {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
         </header>
       ) : (
         <header className="px-6 pb-6 pt-16 text-center md:pt-24">
           {mostrarNome && <div className="olho">{dados.estudio}</div>}
-          <h1 className="mx-auto mt-4 max-w-4xl font-head text-5xl leading-[0.95] md:text-7xl">{dados.titulo}</h1>
+          <h1 className={`mx-auto mt-4 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
           {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
         </header>
       )}

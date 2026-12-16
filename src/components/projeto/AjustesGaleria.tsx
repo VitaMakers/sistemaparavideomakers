@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { paraCentavos } from "@/lib/formato";
 import { garantirGaleria } from "./galeria";
-import { miniatura, type Estilo, type Galeria, type Midia } from "./tipos";
+import { type Galeria } from "./tipos";
 
 type Campos = Omit<Galeria, "id" | "slug" | "publicada" | "tem_senha" | "visualizacoes">;
 
@@ -105,13 +105,11 @@ export default function AjustesGaleria({
   tenantId,
   projectId,
   galeria,
-  capa,
   temPix,
 }: {
   tenantId: string;
   projectId: string;
   galeria: Galeria | null;
-  capa: Midia | null;
   temPix: boolean;
 }) {
   const router = useRouter();
@@ -162,9 +160,6 @@ export default function AjustesGaleria({
     setEstado({ texto: nova.trim() ? "Senha definida." : "Senha removida." });
     router.refresh();
   }
-
-  const estilo: Estilo = f.estilo ?? {};
-  const mudarEstilo = (p: Estilo) => gravar({ estilo: { ...estilo, ...p } });
 
   return (
     <section className="mt-14">
@@ -417,68 +412,6 @@ export default function AjustesGaleria({
           </div>
         </div>
 
-        <div className="quadro lg:col-span-2">
-          <div className="olho">Aparência</div>
-          <div className="mt-4 grid gap-6 md:grid-cols-[220px_1fr]">
-            <div>
-              <div className="rotulo">Foto de capa</div>
-              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-panel-2">
-                {capa ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={miniatura(capa)} alt="Capa da galeria" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="flex h-full items-center justify-center px-4 text-center text-sm text-faint">
-                    Usando a primeira foto
-                  </span>
-                )}
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                Para trocar, selecione uma foto na grade acima e toque em Usar como capa.
-              </p>
-              {f.capa_asset_id && (
-                <button
-                  type="button"
-                  className="mt-2 border-b border-line pb-0.5 text-sm hover:border-ink"
-                  onClick={() => gravar({ capa_asset_id: null })}
-                >
-                  Voltar a usar a primeira foto
-                </button>
-              )}
-            </div>
-            <div className="grid content-start gap-5">
-              <Opcoes
-                rotulo="Capa"
-                valor={estilo.capa ?? "cheia"}
-                aoMudar={(capa) => mudarEstilo({ capa })}
-                opcoes={[
-                  { v: "cheia", t: "Tela cheia" },
-                  { v: "lado", t: "Foto ao lado do título" },
-                  { v: "classica", t: "Clássica (foto centralizada)" },
-                  { v: "simples", t: "Só o título" },
-                ]}
-              />
-              <Opcoes
-                rotulo="Grade de fotos"
-                valor={estilo.grade ?? "mosaico"}
-                aoMudar={(grade) => mudarEstilo({ grade })}
-                opcoes={[
-                  { v: "mosaico", t: "Mosaico" },
-                  { v: "quadrada", t: "Quadrada" },
-                  { v: "compacta", t: "Compacta" },
-                ]}
-              />
-              <Opcoes
-                rotulo="Fundo"
-                valor={estilo.fundo ?? "claro"}
-                aoMudar={(fundo) => mudarEstilo({ fundo })}
-                opcoes={[
-                  { v: "claro", t: "Claro" },
-                  { v: "escuro", t: "Escuro" },
-                ]}
-              />
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   );
