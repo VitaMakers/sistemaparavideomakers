@@ -19,6 +19,7 @@ export default function Lightbox({
   rotuloFavorita,
   comentarios,
   aoComentar,
+  permitirComentario = true,
 }: {
   itens: ItemGaleria[];
   indice: number;
@@ -33,6 +34,7 @@ export default function Lightbox({
   rotuloFavorita: [string, string];
   comentarios: Record<string, string>;
   aoComentar: (id: string, texto: string) => void;
+  permitirComentario?: boolean;
 }) {
   const item = itens[indice];
   const toque = useRef<number | null>(null);
@@ -183,7 +185,7 @@ export default function Lightbox({
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-white/60">
         <span className="min-w-0 truncate">{item.nome}</span>
-        {fav && (
+        {fav && permitirComentario && (
           <form
             className="flex w-full gap-2 sm:w-auto"
             onSubmit={(e) => {

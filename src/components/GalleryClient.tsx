@@ -51,6 +51,9 @@ export type DadosGaleria = {
     mostrar_cartao?: boolean;
     mostrar_nome_capa?: boolean;
     avaliacao_msg?: string | null;
+    avaliacao_pos_download?: boolean;
+    pedir_telefone?: boolean;
+    comentarios?: boolean;
   };
   pedir_email?: boolean;
   avaliacoes?: boolean;
@@ -169,7 +172,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             /* sem armazenamento */
           }
         }
-        if (d.pedir_email && !d.dono && !d.visitante?.nome) setJanela("identificar");
+        if ((d.pedir_email || d.estilo?.pedir_telefone) && !d.dono && !d.visitante?.nome)
+          setJanela("identificar");
       }
     },
     [slug, supabase],
@@ -279,6 +283,14 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     [avisar, senha, slug, supabase],
   );
 
+  // Depois de um download, leva o cliente até a avaliação (quando configurado).
+  const talvezPedirAvaliacao = useCallback(() => {
+    if (dados.dono || !dados.avaliacoes || dados.estilo?.avaliacao_pos_download !== true) return;
+    setTimeout(() => {
+      document.getElementById("avaliar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 500);
+  }, [dados.dono, dados.avaliacoes, dados.estilo]);
+
   const baixarUm = useCallback(
     async (item: ItemGaleria) => {
       const { chave, nome } = alvoBaixar(item);
@@ -288,12 +300,13 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         const r = await fetch(urlMidia(chave));
         if (!r.ok) throw new Error();
         salvarBlob(await r.blob(), nome);
+        talvezPedirAvaliacao();
       } catch {
         avisar("Não deu para baixar. Tente de novo.");
       }
       setBaixando(null);
     },
-    [avisar, alvoBaixar],
+    [avisar, alvoBaixar, talvezPedirAvaliacao],
   );
 
   // Baixa vários arquivos em .zip. Galerias grandes saem em partes de ~400 MB
@@ -337,8 +350,9 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           ? `${falhas} arquivo(s) não baixaram. Tente de novo para pegar os que faltaram.`
           : "Download pronto.",
       );
+      if (!falhas) talvezPedirAvaliacao();
     },
-    [avisar, alvoBaixar],
+    [avisar, alvoBaixar, talvezPedirAvaliacao],
   );
 
   const identificar = useCallback(async () => {
@@ -467,6 +481,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
   const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
   const mostrarCartao = dados.estilo?.mostrar_cartao !== false;
+  const pedirTel = dados.estilo?.pedir_telefone === true;
+  const comentariosAtivos = dados.estilo?.comentarios !== false;
   const grade = dados.estilo?.grade ?? "mosaico";
   const quadrada = grade === "quadrada";
   const classeGrade =
@@ -747,13 +763,15 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       </section>
 
       {dados.avaliacoes && !dados.dono && itens.length > 0 && (
-        <Avaliar
-          slug={slug}
-          senha={senha}
-          estudio={dados.estudio}
-          nomeInicial={quem.nome}
-          mensagem={dados.estilo?.avaliacao_msg ?? null}
-        />
+        <div id="avaliar" className="scroll-mt-4">
+          <Avaliar
+            slug={slug}
+            senha={senha}
+            estudio={dados.estudio}
+            nomeInicial={quem.nome}
+            mensagem={dados.estilo?.avaliacao_msg ?? null}
+          />
+        </div>
       )}
 
       <footer className="border-t border-line px-6 py-12 text-center">
@@ -868,7 +886,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 <input
                   id="q-email"
                   type="email"
-                  required={janela === "identificar"}
+                  required={janela === "identificar" && !!dados.pedir_email}
                   className="campo"
                   value={quem.email}
                   autoComplete="email"
@@ -877,11 +895,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
               </div>
               <div>
                 <label className="rotulo" htmlFor="q-whats">
-                  WhatsApp (opcional)
+                  WhatsApp{pedirTel ? "" : " (opcional)"}
                 </label>
                 <input
                   id="q-whats"
                   type="tel"
+                  required={pedirTel && janela === "identificar"}
                   className="campo"
                   value={quem.whatsapp}
                   autoComplete="tel"
@@ -933,6 +952,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           rotuloFavorita={rotulos}
           comentarios={recados}
           aoComentar={comentar}
+          permitirComentario={comentariosAtivos}
         />
       )}
 
