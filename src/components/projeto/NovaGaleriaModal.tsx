@@ -8,14 +8,32 @@ import { garantirGaleria } from "./galeria";
 import type { Estilo } from "./tipos";
 
 type Aba = "principal" | "favoritos" | "avaliacoes" | "contatos" | "privacidade";
+type Periodo = "1m" | "3m" | "6m" | "1a";
 
-const ABAS: { id: Aba; rotulo: string; sub: string }[] = [
-  { id: "principal", rotulo: "Principal", sub: "Nome, tipo e entrega" },
-  { id: "favoritos", rotulo: "Favoritos", sub: "Seleção do cliente" },
-  { id: "avaliacoes", rotulo: "Avaliações", sub: "Nota e comentário" },
-  { id: "contatos", rotulo: "Contatos", sub: "O que aparece na galeria" },
-  { id: "privacidade", rotulo: "Privacidade", sub: "Senha e validade" },
+const ABAS: { id: Aba; rotulo: string }[] = [
+  { id: "principal", rotulo: "Principal" },
+  { id: "favoritos", rotulo: "Favoritos" },
+  { id: "avaliacoes", rotulo: "Avaliações" },
+  { id: "contatos", rotulo: "Contatos" },
+  { id: "privacidade", rotulo: "Privacidade" },
 ];
+
+const PERIODOS: { v: Periodo; t: string }[] = [
+  { v: "1m", t: "1 mês" },
+  { v: "3m", t: "3 meses" },
+  { v: "6m", t: "6 meses" },
+  { v: "1a", t: "1 ano" },
+];
+
+function calcExpira(p: Periodo): string {
+  const d = new Date();
+  if (p === "1m") d.setMonth(d.getMonth() + 1);
+  else if (p === "3m") d.setMonth(d.getMonth() + 3);
+  else if (p === "6m") d.setMonth(d.getMonth() + 6);
+  else d.setFullYear(d.getFullYear() + 1);
+  d.setHours(23, 59, 59, 0);
+  return d.toISOString();
+}
 
 function Chave({
   titulo,
@@ -26,14 +44,14 @@ function Chave({
   etiqueta,
 }: {
   titulo: string;
-  ajuda: string;
+  ajuda?: string;
   ligado: boolean;
   aoMudar?: (v: boolean) => void;
   bloqueado?: boolean;
   etiqueta?: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-4">
+    <div className="flex items-start justify-between gap-4 py-3.5">
       <div>
         <div className="flex flex-wrap items-center gap-2 font-medium">
           {titulo}
@@ -41,7 +59,7 @@ function Chave({
             <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[0.7rem] text-muted">{etiqueta}</span>
           )}
         </div>
-        <div className="mt-0.5 text-sm text-muted">{ajuda}</div>
+        {ajuda && <div className="mt-0.5 text-sm text-muted">{ajuda}</div>}
       </div>
       <button
         type="button"
@@ -49,7 +67,7 @@ function Chave({
         aria-checked={ligado}
         aria-label={titulo}
         disabled={bloqueado}
-        className={`chave ${bloqueado ? "cursor-not-allowed opacity-40" : ""}`}
+        className={`chave shrink-0 ${bloqueado ? "cursor-not-allowed opacity-40" : ""}`}
         onClick={() => !bloqueado && aoMudar?.(!ligado)}
       />
     </div>
@@ -85,6 +103,10 @@ function Pills<T extends string>({
   );
 }
 
+function Bloco({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-2xl border border-line p-4 md:p-5">{children}</div>;
+}
+
 export default function NovaGaleriaModal({
   tenantId,
   temPix,
@@ -104,28 +126,35 @@ export default function NovaGaleriaModal({
   const [cliente, setCliente] = useState("");
   const [tipoMidia, setTipoMidia] = useState<"foto" | "video" | "story">("foto");
   const [dataEnsaio, setDataEnsaio] = useState("");
+  const [armazenar, setArmazenar] = useState<"periodo" | "indeterminado">("indeterminado");
+  const [periodo, setPeriodo] = useState<Periodo>("1m");
+  const [emailCliente, setEmailCliente] = useState("");
   const [tipo, setTipo] = useState<"entrega" | "selecao" | "venda">("entrega");
   const [preco, setPreco] = useState("");
   const [download, setDownload] = useState(true);
-  const [marca, setMarca] = useState(true);
+  const [marca, setMarca] = useState(false);
 
   // Favoritos
-  const [nomeFavoritos, setNomeFavoritos] = useState("");
+  const [nomeFavoritos, setNomeFavoritos] = useState("Seleção de fotos");
   const [limitar, setLimitar] = useState(false);
   const [limite, setLimite] = useState("40");
-  const [pedirEmail, setPedirEmail] = useState(false);
+  const [comentarios, setComentarios] = useState(false);
+  const [pedirEmail, setPedirEmail] = useState(true);
+  const [pedirTelefone, setPedirTelefone] = useState(false);
+  const [pedirInfos, setPedirInfos] = useState(false);
 
   // Avaliações
   const [avaliacoes, setAvaliacoes] = useState(true);
+  const [avaliacaoMsg, setAvaliacaoMsg] = useState("");
+  const [avaliacaoPos, setAvaliacaoPos] = useState(true);
 
   // Contatos
   const [mostrarCompartilhar, setMostrarCompartilhar] = useState(true);
+  const [mostrarCartao, setMostrarCartao] = useState(true);
   const [mostrarNomeCapa, setMostrarNomeCapa] = useState(true);
-  const [mensagem, setMensagem] = useState("");
 
   // Privacidade
   const [senha, setSenha] = useState("");
-  const [validade, setValidade] = useState("");
 
   const refTitulo = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -169,9 +198,16 @@ export default function NovaGaleriaModal({
     if (g) {
       const estilo: Estilo = {
         mostrar_compartilhar: mostrarCompartilhar,
+        mostrar_cartao: mostrarCartao,
         mostrar_nome_capa: mostrarNomeCapa,
         nome_favoritos: nomeFavoritos.trim() || null,
         data_ensaio: dataEnsaio || null,
+        email_cliente: emailCliente.trim() || null,
+        comentarios,
+        pedir_telefone: pedirTelefone,
+        pedir_infos: pedirInfos,
+        avaliacao_msg: avaliacaoMsg.trim() || null,
+        avaliacao_pos_download: avaliacaoPos,
       };
       const nLimite = Math.floor(Number(limite));
       await supabase
@@ -182,8 +218,7 @@ export default function NovaGaleriaModal({
           marca_dagua: marca,
           pedir_email: pedirEmail,
           avaliacoes_ativas: avaliacoes,
-          mensagem: mensagem.trim() || null,
-          expira_em: validade ? new Date(`${validade}T23:59:59`).toISOString() : null,
+          expira_em: armazenar === "periodo" ? calcExpira(periodo) : null,
           limite_selecao: tipo === "selecao" && limitar && nLimite > 0 ? nLimite : null,
           preco_foto_centavos: tipo === "venda" && paraCentavos(preco) > 0 ? paraCentavos(preco) : null,
           estilo,
@@ -197,6 +232,8 @@ export default function NovaGaleriaModal({
     router.push(`/app/projeto/${proj.id}`);
   }
 
+  const selecao = tipo === "selecao";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-stretch justify-center bg-ink/40 p-0 backdrop-blur-sm md:items-center md:p-6"
@@ -207,59 +244,57 @@ export default function NovaGaleriaModal({
         if (e.target === e.currentTarget && !ocupado) aoFechar();
       }}
     >
-      <div className="flex h-full w-full max-w-[920px] flex-col overflow-hidden bg-bg md:h-auto md:max-h-[90vh] md:rounded-3xl md:shadow-2xl">
-        {/* Cabeçalho */}
-        <div className="flex items-center justify-between border-b border-line px-5 py-4 md:px-7">
-          <div className="font-head text-2xl">Nova galeria</div>
-          <button
-            type="button"
-            className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-ink"
-            onClick={() => !ocupado && aoFechar()}
-            aria-label="Fechar"
-          >
-            Fechar ✕
-          </button>
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          {/* Abas */}
-          <nav className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2 md:w-[230px] md:flex-col md:gap-1 md:overflow-visible md:border-b-0 md:border-r md:px-3 md:py-4">
+      <div className="flex h-full w-full max-w-[720px] flex-col overflow-hidden bg-bg md:h-auto md:max-h-[92vh] md:rounded-3xl md:shadow-2xl">
+        {/* Cabeçalho + abas */}
+        <div className="border-b border-line px-5 pt-5 md:px-7">
+          <div className="flex items-center justify-between">
+            <div className="font-head text-2xl">Nova galeria</div>
+            <button
+              type="button"
+              className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-panel-2 hover:text-ink"
+              onClick={() => !ocupado && aoFechar()}
+              aria-label="Fechar"
+            >
+              ✕
+            </button>
+          </div>
+          <nav className="mt-4 flex gap-5 overflow-x-auto">
             {ABAS.map((a) => (
               <button
                 key={a.id}
                 type="button"
                 onClick={() => setAba(a.id)}
-                className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-left transition md:whitespace-normal ${
-                  aba === a.id ? "bg-ink text-bg" : "text-ink hover:bg-panel-2"
+                className={`whitespace-nowrap border-b-2 pb-3 text-sm transition ${
+                  aba === a.id
+                    ? "border-ink font-medium text-ink"
+                    : "border-transparent text-muted hover:text-ink"
                 }`}
               >
-                <div className="text-sm font-medium">{a.rotulo}</div>
-                <div className={`hidden text-xs md:block ${aba === a.id ? "text-bg/70" : "text-muted"}`}>
-                  {a.sub}
-                </div>
+                {a.rotulo}
               </button>
             ))}
           </nav>
+        </div>
 
-          {/* Conteúdo */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 md:px-7 md:py-6">
-            {aba === "principal" && (
-              <div className="grid gap-5">
-                <div>
-                  <label className="rotulo" htmlFor="ng-titulo">
-                    Nome da galeria
-                  </label>
-                  <input
-                    id="ng-titulo"
-                    ref={refTitulo}
-                    className="campo"
-                    maxLength={120}
-                    placeholder="Ex.: Casamento Ana e João"
-                    value={titulo}
-                    onChange={(e) => setTitulo(e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
+        {/* Conteúdo */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-panel-2/40 px-5 py-5 md:px-7 md:py-6">
+          {aba === "principal" && (
+            <>
+              <Bloco>
+                <label className="rotulo" htmlFor="ng-titulo">
+                  Nome da galeria
+                </label>
+                <input
+                  id="ng-titulo"
+                  ref={refTitulo}
+                  className="campo"
+                  maxLength={120}
+                  placeholder="Ex.: Beatriz & Renato"
+                  value={titulo}
+                  onChange={(e) => setTitulo(e.target.value)}
+                />
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="rotulo" htmlFor="ng-cliente">
                       Cliente (opcional)
@@ -274,7 +309,7 @@ export default function NovaGaleriaModal({
                   </div>
                   <div>
                     <label className="rotulo" htmlFor="ng-data">
-                      Data do ensaio (opcional)
+                      Data do ensaio
                     </label>
                     <input
                       id="ng-data"
@@ -286,7 +321,7 @@ export default function NovaGaleriaModal({
                   </div>
                 </div>
 
-                <div>
+                <div className="mt-4">
                   <div className="rotulo">Conteúdo</div>
                   <Pills
                     valor={tipoMidia}
@@ -299,28 +334,86 @@ export default function NovaGaleriaModal({
                   />
                 </div>
 
-                <div>
-                  <div className="rotulo">Tipo de galeria</div>
+                <div className="mt-4">
+                  <div className="rotulo">Período de armazenamento</div>
                   <Pills
-                    valor={tipo}
-                    aoMudar={setTipo}
+                    valor={armazenar}
+                    aoMudar={setArmazenar}
                     opcoes={[
-                      { v: "entrega", t: "Entrega de fotos" },
-                      { v: "selecao", t: "Seleção de favoritas" },
-                      { v: "venda", t: "Venda de fotos" },
+                      { v: "indeterminado", t: "Tempo indeterminado" },
+                      { v: "periodo", t: "Especificar período" },
                     ]}
                   />
-                  <p className="mt-2 text-sm text-muted">
-                    {tipo === "entrega"
-                      ? "O cliente vê e baixa o material pronto."
-                      : tipo === "selecao"
-                        ? "O cliente escolhe as favoritas e envia a seleção para você."
-                        : "O cliente escolhe as fotos que quer comprar e paga por Pix."}
-                  </p>
+                  {armazenar === "periodo" && (
+                    <>
+                      <select
+                        className="campo mt-3 max-w-[220px]"
+                        value={periodo}
+                        onChange={(e) => setPeriodo(e.target.value as Periodo)}
+                      >
+                        {PERIODOS.map((p) => (
+                          <option key={p.v} value={p.v}>
+                            {p.t}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-2 text-sm text-muted">
+                        Depois desse prazo o link para de funcionar para o cliente.
+                      </p>
+                    </>
+                  )}
                 </div>
 
+                <div className="mt-2 border-t border-line pt-1">
+                  <Chave
+                    titulo="Reconhecimento facial"
+                    ajuda="Ajude os clientes a encontrar as próprias fotos pelo rosto."
+                    ligado={false}
+                    bloqueado
+                    etiqueta="Em breve"
+                  />
+                </div>
+              </Bloco>
+
+              <Bloco>
+                <label className="rotulo" htmlFor="ng-email">
+                  E-mail do cliente (opcional)
+                </label>
+                <input
+                  id="ng-email"
+                  className="campo"
+                  type="email"
+                  inputMode="email"
+                  placeholder="nome@email.com"
+                  value={emailCliente}
+                  onChange={(e) => setEmailCliente(e.target.value)}
+                />
+                <p className="mt-2 text-sm text-muted">
+                  Guardamos o contato do cliente junto da galeria.
+                </p>
+              </Bloco>
+
+              <Bloco>
+                <div className="rotulo">Tipo de galeria</div>
+                <Pills
+                  valor={tipo}
+                  aoMudar={setTipo}
+                  opcoes={[
+                    { v: "entrega", t: "Galeria do cliente" },
+                    { v: "selecao", t: "Seleção de favoritas" },
+                    { v: "venda", t: "Venda de fotos" },
+                  ]}
+                />
+                <p className="mt-2 text-sm text-muted">
+                  {tipo === "entrega"
+                    ? "O cliente vê e baixa o material pronto."
+                    : tipo === "selecao"
+                      ? "O cliente escolhe as favoritas e envia a seleção para você."
+                      : "O cliente escolhe as fotos que quer comprar e paga por Pix."}
+                </p>
+
                 {tipo === "venda" && (
-                  <div>
+                  <div className="mt-4">
                     <label className="rotulo" htmlFor="ng-preco">
                       Preço por foto (R$)
                     </label>
@@ -340,70 +433,67 @@ export default function NovaGaleriaModal({
                   </div>
                 )}
 
-                <div className="divide-y divide-line border-t border-line">
+                <div className="mt-2 divide-y divide-line border-t border-line">
                   <Chave
-                    titulo="Permitir download dos originais"
-                    ajuda="O cliente pode baixar os arquivos em alta."
+                    titulo="Permitir download dos arquivos originais"
+                    ajuda="O cliente pode baixar as fotos em alta."
                     ligado={download}
                     aoMudar={setDownload}
                   />
                   <Chave
-                    titulo="Marca d'água"
+                    titulo="Adicionar marca d'água"
                     ajuda="Mostra a marca do estúdio sobre as fotos na galeria."
                     ligado={marca}
                     aoMudar={setMarca}
                   />
-                  <Chave
-                    titulo="Reconhecimento facial"
-                    ajuda="O cliente encontra as próprias fotos pelo rosto."
-                    ligado={false}
-                    bloqueado
-                    etiqueta="Em breve"
-                  />
                 </div>
-              </div>
-            )}
+              </Bloco>
 
-            {aba === "favoritos" && (
-              <div className="grid gap-5">
-                <p className="text-sm text-muted">
-                  A seleção de favoritas fica ativa quando o tipo da galeria é{" "}
-                  <strong>Seleção de favoritas</strong>.
-                </p>
-                <Pills
-                  valor={tipo === "selecao" ? "sim" : "nao"}
-                  aoMudar={(v) => setTipo(v === "sim" ? "selecao" : "entrega")}
-                  opcoes={[
-                    { v: "sim", t: "Permitir seleção" },
-                    { v: "nao", t: "Sem seleção" },
-                  ]}
+              <Bloco>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="font-medium">Idioma da galeria</div>
+                  <span className="text-sm text-muted">Português (padrão)</span>
+                </div>
+              </Bloco>
+            </>
+          )}
+
+          {aba === "favoritos" && (
+            <>
+              <Bloco>
+                <Chave
+                  titulo="Permitir a seleção de fotos"
+                  ajuda="O cliente adiciona arquivos aos Favoritos para retoque, impressão e outras finalidades."
+                  ligado={selecao}
+                  aoMudar={(v) => setTipo(v ? "selecao" : "entrega")}
                 />
-                <div className={tipo === "selecao" ? "grid gap-5" : "grid gap-5 opacity-40"}>
-                  <div>
-                    <label className="rotulo" htmlFor="ng-nomefav">
-                      Nome dos favoritos
-                    </label>
-                    <input
-                      id="ng-nomefav"
-                      className="campo"
-                      maxLength={40}
-                      placeholder="Ex.: Minhas escolhidas"
-                      value={nomeFavoritos}
-                      disabled={tipo !== "selecao"}
-                      onChange={(e) => setNomeFavoritos(e.target.value)}
-                    />
-                  </div>
-                  <div className="divide-y divide-line border-t border-line">
-                    <Chave
-                      titulo="Limitar quantidade de favoritas"
-                      ajuda="Define um número máximo de fotos que o cliente pode escolher."
-                      ligado={limitar}
-                      aoMudar={setLimitar}
-                      bloqueado={tipo !== "selecao"}
-                    />
-                  </div>
-                  {limitar && tipo === "selecao" && (
-                    <div>
+              </Bloco>
+
+              <Bloco>
+                <label className="rotulo" htmlFor="ng-nomefav">
+                  Nome dos Favoritos
+                </label>
+                <input
+                  id="ng-nomefav"
+                  className="campo"
+                  maxLength={40}
+                  placeholder="Ex.: Seleção de fotos"
+                  value={nomeFavoritos}
+                  disabled={!selecao}
+                  onChange={(e) => setNomeFavoritos(e.target.value)}
+                />
+                <p className="mt-2 text-sm text-muted">
+                  O cliente vê esse nome ao montar a seleção.
+                </p>
+                <div className={`mt-2 divide-y divide-line border-t border-line ${selecao ? "" : "opacity-40"}`}>
+                  <Chave
+                    titulo="Limitar fotos selecionadas"
+                    ligado={limitar}
+                    aoMudar={setLimitar}
+                    bloqueado={!selecao}
+                  />
+                  {limitar && selecao && (
+                    <div className="py-3.5">
                       <label className="rotulo" htmlFor="ng-limite">
                         Máximo de favoritas
                       </label>
@@ -418,130 +508,145 @@ export default function NovaGaleriaModal({
                       />
                     </div>
                   )}
-                </div>
-                <div className="divide-y divide-line border-t border-line">
                   <Chave
-                    titulo="Pedir nome e e-mail do cliente"
-                    ajuda="O visitante se identifica antes de abrir a galeria."
+                    titulo="Permitir comentários nos arquivos"
+                    ligado={comentarios}
+                    aoMudar={setComentarios}
+                    bloqueado={!selecao}
+                  />
+                </div>
+              </Bloco>
+
+              <Bloco>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="font-medium">Nome do cliente</div>
+                  <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[0.7rem] text-muted">
+                    Obrigatório
+                  </span>
+                </div>
+                <div className="mt-1 divide-y divide-line border-t border-line">
+                  <Chave
+                    titulo="Solicitar e-mail"
+                    ajuda="O cliente recebe um e-mail com o link da galeria."
                     ligado={pedirEmail}
                     aoMudar={setPedirEmail}
                   />
-                </div>
-              </div>
-            )}
-
-            {aba === "avaliacoes" && (
-              <div className="grid gap-5">
-                <div className="divide-y divide-line border-t border-line">
                   <Chave
-                    titulo="Permitir avaliações"
-                    ajuda="O cliente deixa uma nota e um comentário sobre o trabalho."
-                    ligado={avaliacoes}
-                    aoMudar={setAvaliacoes}
+                    titulo="Solicitar número de telefone"
+                    ligado={pedirTelefone}
+                    aoMudar={setPedirTelefone}
+                  />
+                  <Chave
+                    titulo="Solicitar informações adicionais"
+                    ligado={pedirInfos}
+                    aoMudar={setPedirInfos}
                   />
                 </div>
-                <p className="text-sm text-muted">
-                  As avaliações aparecem para você no painel da galeria e ajudam a montar depoimentos
-                  para o seu site.
+                <p className="mt-3 text-sm text-muted">
+                  O nome do cliente é sempre pedido. Ative os campos extras se precisar de mais dados.
                 </p>
-              </div>
-            )}
+              </Bloco>
+            </>
+          )}
 
-            {aba === "contatos" && (
-              <div className="grid gap-5">
-                <div className="divide-y divide-line border-t border-line">
+          {aba === "avaliacoes" && (
+            <Bloco>
+              <Chave
+                titulo="Permitir avaliações"
+                ligado={avaliacoes}
+                aoMudar={setAvaliacoes}
+              />
+              <div className={avaliacoes ? "" : "opacity-40"}>
+                <label className="rotulo mt-2" htmlFor="ng-avmsg">
+                  Mensagem da avaliação
+                </label>
+                <textarea
+                  id="ng-avmsg"
+                  className="campo"
+                  rows={4}
+                  maxLength={400}
+                  placeholder="Escreva o pedido de avaliação"
+                  value={avaliacaoMsg}
+                  disabled={!avaliacoes}
+                  onChange={(e) => setAvaliacaoMsg(e.target.value)}
+                />
+                <p className="mt-1 text-sm text-muted">Peça um feedback específico e relevante.</p>
+                <div className="mt-2 border-t border-line">
                   <Chave
-                    titulo="Mostrar botão Compartilhar"
-                    ajuda="O cliente copia o link da galeria para enviar a outras pessoas."
-                    ligado={mostrarCompartilhar}
-                    aoMudar={setMostrarCompartilhar}
-                  />
-                  <Chave
-                    titulo="Mostrar nome do estúdio na capa"
-                    ajuda="Exibe o nome do seu estúdio sobre a foto de capa."
-                    ligado={mostrarNomeCapa}
-                    aoMudar={setMostrarNomeCapa}
-                  />
-                </div>
-                <p className="text-sm text-muted">
-                  Seu WhatsApp e Instagram aparecem no rodapé da galeria automaticamente, a partir do seu
-                  perfil em Ajustes.
-                </p>
-                <div>
-                  <label className="rotulo" htmlFor="ng-msg">
-                    Mensagem de boas-vindas (opcional)
-                  </label>
-                  <textarea
-                    id="ng-msg"
-                    className="campo"
-                    maxLength={600}
-                    rows={3}
-                    placeholder="Um recado curto que o cliente lê ao abrir a galeria."
-                    value={mensagem}
-                    onChange={(e) => setMensagem(e.target.value)}
+                    titulo="Solicitar uma avaliação após o download"
+                    ligado={avaliacaoPos}
+                    aoMudar={setAvaliacaoPos}
+                    bloqueado={!avaliacoes}
                   />
                 </div>
               </div>
-            )}
+            </Bloco>
+          )}
 
-            {aba === "privacidade" && (
-              <div className="grid gap-5">
-                <div>
-                  <label className="rotulo" htmlFor="ng-senha">
-                    Proteger com senha (opcional)
-                  </label>
-                  <input
-                    id="ng-senha"
-                    className="campo max-w-[280px]"
-                    type="text"
-                    autoComplete="off"
-                    maxLength={60}
-                    placeholder="Escolha uma senha"
-                    value={senha}
-                    onChange={(e) => setSenha(e.target.value)}
-                  />
-                  <p className="mt-2 text-sm text-muted">
-                    Só quem tiver a senha abre a galeria. Anote antes de criar: por segurança ela não
-                    aparece depois.
-                  </p>
-                </div>
-                <div>
-                  <label className="rotulo" htmlFor="ng-validade">
-                    Validade do link (opcional)
-                  </label>
-                  <input
-                    id="ng-validade"
-                    className="campo max-w-[220px]"
-                    type="date"
-                    value={validade}
-                    onChange={(e) => setValidade(e.target.value)}
-                  />
-                  <p className="mt-2 text-sm text-muted">
-                    Depois desta data o cliente não consegue mais abrir o link. Sem data, o link funciona
-                    enquanto a galeria estiver publicada.
-                  </p>
-                </div>
+          {aba === "contatos" && (
+            <Bloco>
+              <div className="divide-y divide-line">
+                <Chave
+                  titulo="Mostrar botão Compartilhar"
+                  ligado={mostrarCompartilhar}
+                  aoMudar={setMostrarCompartilhar}
+                />
+                <Chave
+                  titulo="Mostrar widget do Cartão de visita"
+                  ligado={mostrarCartao}
+                  aoMudar={setMostrarCartao}
+                />
+                <Chave
+                  titulo="Mostrar seu nome e seu site na capa"
+                  ligado={mostrarNomeCapa}
+                  aoMudar={setMostrarNomeCapa}
+                />
               </div>
-            )}
-          </div>
+              <p className="mt-3 text-sm text-muted">
+                Seu WhatsApp e Instagram aparecem no rodapé da galeria a partir do seu perfil em Ajustes.
+              </p>
+            </Bloco>
+          )}
+
+          {aba === "privacidade" && (
+            <Bloco>
+              <label className="rotulo" htmlFor="ng-senha">
+                Proteger com senha
+              </label>
+              <input
+                id="ng-senha"
+                className="campo max-w-[320px]"
+                type="text"
+                autoComplete="off"
+                maxLength={60}
+                placeholder="Deixe vazio para galeria aberta"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+              />
+              <p className="mt-2 text-sm text-muted">
+                Com senha, só quem tiver o código abre a galeria. Anote antes de criar: por segurança
+                ela não aparece depois.
+              </p>
+            </Bloco>
+          )}
         </div>
 
         {/* Rodapé */}
         <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 md:px-7">
           {erro && (
-            <p className="w-full text-sm text-red-700 md:order-last md:w-auto md:flex-1" role="alert">
+            <p className="w-full text-sm text-red-700 md:w-auto md:flex-1" role="alert">
               {erro}
             </p>
           )}
-          <button type="button" className="botao" disabled={ocupado} onClick={criar}>
-            {ocupado ? "Criando…" : "Criar galeria"}
-          </button>
+          <p className="hidden text-xs text-muted md:block md:flex-1">
+            Você pode mudar tudo isso depois, nos ajustes da galeria.
+          </p>
           <button type="button" className="botao claro" disabled={ocupado} onClick={aoFechar}>
             Cancelar
           </button>
-          <p className="w-full text-xs text-muted md:order-first md:w-auto md:flex-1">
-            Você pode mudar tudo isso depois, nos ajustes da galeria.
-          </p>
+          <button type="button" className="botao" disabled={ocupado} onClick={criar}>
+            {ocupado ? "Criando…" : "Adicionar"}
+          </button>
         </div>
       </div>
     </div>
