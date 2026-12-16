@@ -48,6 +48,8 @@ export type DadosGaleria = {
     capa?: string;
     capa_cel?: string;
     grade?: string;
+    grade_cel?: string;
+    exibir_pastas?: string;
     fundo?: string;
     fonte?: string;
     titulo_tam?: string;
@@ -506,27 +508,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const pedirTel = dados.estilo?.pedir_telefone === true;
   const pedirInfos = dados.estilo?.pedir_infos === true;
   const comentariosAtivos = dados.estilo?.comentarios !== false;
-  const grade = dados.estilo?.grade ?? "mosaico";
-  const quadrada = grade === "quadrada";
+  // Layout das fotos (replica os controles do editor)
+  const layoutPc = dados.estilo?.grade === "linhas" ? "linhas" : "colunas";
+  const densCel = dados.estilo?.grade_cel === "grande" ? "grande" : "pequeno";
+  const exibirPastas = dados.estilo?.exibir_pastas === "sequencia" ? "sequencia" : "individual";
   const espacamento = dados.estilo?.espacamento ?? "medio";
-  const GRADES: Record<string, Record<string, string>> = {
-    mosaico: {
-      pequeno: "columns-2 gap-1 sm:columns-3 md:gap-1.5 lg:columns-4 [&>*]:mb-1 md:[&>*]:mb-1.5",
-      medio: "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3",
-      grande: "columns-2 gap-4 sm:columns-3 md:gap-5 lg:columns-4 [&>*]:mb-4 md:[&>*]:mb-5",
-    },
-    quadrada: {
-      pequeno: "grid grid-cols-2 gap-1 sm:grid-cols-3 md:gap-1.5 lg:grid-cols-4",
-      medio: "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4",
-      grande: "grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-5 lg:grid-cols-4",
-    },
-    compacta: {
-      pequeno: "columns-3 gap-1 sm:columns-4 md:gap-1.5 lg:columns-6 [&>*]:mb-1 md:[&>*]:mb-1.5",
-      medio: "columns-3 gap-1.5 sm:columns-4 md:gap-2 lg:columns-6 [&>*]:mb-1.5 md:[&>*]:mb-2",
-      grande: "columns-3 gap-3 sm:columns-4 md:gap-4 lg:columns-6 [&>*]:mb-3 md:[&>*]:mb-4",
-    },
-  };
-  const classeGrade = GRADES[grade]?.[espacamento] ?? GRADES.mosaico.medio;
+  const gapPx = espacamento === "pequeno" ? 4 : espacamento === "grande" ? 20 : 12;
   const tamTitulo = dados.estilo?.titulo_tam ?? "medio";
   const TITULOS: Record<string, string> = {
     pequeno: "text-4xl md:text-6xl",
@@ -590,6 +577,113 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       </header>
     );
   }
+
+  // Posição de cada item dentro de `visiveis` (o lightbox navega por essa lista).
+  const idxDe = new Map(visiveis.map((it, i) => [it.id, i]));
+
+  function renderItem(item: ItemGaleria) {
+    const fav = favoritos.has(item.id);
+    const ar = item.w && item.h ? item.w / item.h : 1;
+    const estiloFig: React.CSSProperties =
+      layoutPc === "linhas"
+        ? { height: "var(--rowh)", flexGrow: ar, flexBasis: `calc(${ar} * var(--rowh))`, marginBottom: 0 }
+        : { aspectRatio: item.w && item.h ? `${item.w} / ${item.h}` : undefined, marginBottom: gapPx };
+    const i = idxDe.get(item.id) ?? 0;
+    return (
+      <figure
+        key={item.id}
+        className={`group relative overflow-hidden rounded-xl bg-panel-2 ${layoutPc === "colunas" ? "break-inside-avoid" : ""}`}
+        style={estiloFig}
+      >
+        <button onClick={() => setAberto(i)} aria-label={`Abrir ${item.nome}`} className="block h-full w-full">
+          {item.tipo === "video" ? (
+            <>
+              <video
+                src={`${urlMidia(item.ver)}#t=0.1`}
+                muted
+                playsInline
+                preload="metadata"
+                className={`w-full object-cover ${layoutPc === "linhas" ? "h-full" : "min-h-[160px]"}`}
+              />
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 pl-1 text-white">▶</span>
+              </span>
+            </>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={urlMidia(item.mini)}
+              alt={item.nome}
+              loading="lazy"
+              draggable={false}
+              className="h-full w-full select-none object-cover transition duration-300 group-hover:scale-[1.02]"
+            />
+          )}
+          {(marca || marcaLogo) && item.tipo === "image" && (
+            <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-4">
+              {marcaLogo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={marcaLogo}
+                  alt=""
+                  draggable={false}
+                  className="max-h-[55%] max-w-[70%] -rotate-[18deg] select-none object-contain opacity-40"
+                />
+              ) : (
+                <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(16px,2.6vw,34px)] text-white/35 mix-blend-overlay">
+                  {marca}
+                </span>
+              )}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => favoritar(item.id)}
+          aria-pressed={fav}
+          aria-label={fav ? `Tirar ${item.nome} das escolhidas` : `Escolher ${item.nome}`}
+          className={`absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition ${
+            fav
+              ? "bg-white text-[#a0694a]"
+              : "bg-black/35 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+          }`}
+        >
+          <Coracao cheio={fav} />
+        </button>
+        {podeBaixar && item.orig && (
+          <button
+            onClick={() => baixarUm(item)}
+            aria-label={`Baixar ${item.nome}`}
+            className="absolute bottom-2 right-2 hidden h-10 items-center justify-center rounded-full bg-black/45 px-4 text-[13px] font-medium text-white backdrop-blur md:group-hover:flex"
+          >
+            Baixar
+          </button>
+        )}
+      </figure>
+    );
+  }
+
+  const rowhCel = densCel === "grande" ? "[--rowh:300px]" : "[--rowh:160px]";
+  const colsCel = densCel === "grande" ? "columns-1" : "columns-2";
+
+  function renderGrade(lista: ItemGaleria[]) {
+    if (layoutPc === "linhas") {
+      return (
+        <div className={`flex flex-wrap ${rowhCel} md:[--rowh:260px]`} style={{ gap: gapPx }}>
+          {lista.map(renderItem)}
+          {/* evita que a última linha estique demais */}
+          <span aria-hidden style={{ flexGrow: 10, flexBasis: 0 }} />
+        </div>
+      );
+    }
+    return (
+      <div className={`${colsCel} sm:columns-3 lg:columns-4`} style={{ columnGap: gapPx }}>
+        {lista.map(renderItem)}
+      </div>
+    );
+  }
+
+  const temPastas = (dados.pastas?.length ?? 0) > 0;
+  const emSequencia = exibirPastas === "sequencia" && pasta === null && !soFavoritas && temPastas;
 
   return (
     <main
@@ -732,96 +826,21 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 ? "Você ainda não marcou nenhuma. Toque no coração das fotos de que mais gostar."
                 : "Esta pasta está vazia."}
           </p>
-        ) : (
-          <div className={classeGrade}>
-            {visiveis.map((item, i) => {
-              const fav = favoritos.has(item.id);
+        ) : emSequencia ? (
+          <div className="space-y-12">
+            {[...(dados.pastas ?? []), { id: null as string | null, nome: "Outras fotos" }].map((p) => {
+              const lista = visiveis.filter((i) => i.pasta === p.id);
+              if (!lista.length) return null;
               return (
-                <figure
-                  key={item.id}
-                  className={`group relative overflow-hidden rounded-xl bg-panel-2 ${
-                    quadrada ? "aspect-square" : "break-inside-avoid"
-                  }`}
-                  style={
-                    !quadrada && item.w && item.h ? { aspectRatio: `${item.w} / ${item.h}` } : undefined
-                  }
-                >
-                  <button
-                    onClick={() => setAberto(i)}
-                    aria-label={`Abrir ${item.nome}`}
-                    className="block h-full w-full"
-                  >
-                    {item.tipo === "video" ? (
-                      <>
-                        <video
-                          src={`${urlMidia(item.ver)}#t=0.1`}
-                          muted
-                          playsInline
-                          preload="metadata"
-                          className={`w-full object-cover ${quadrada ? "h-full" : "min-h-[160px]"}`}
-                        />
-                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 pl-1 text-white">
-                            ▶
-                          </span>
-                        </span>
-                      </>
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={urlMidia(item.mini)}
-                        alt={item.nome}
-                        loading="lazy"
-                        draggable={false}
-                        className="h-full w-full select-none object-cover transition duration-300 group-hover:scale-[1.02]"
-                      />
-                    )}
-                    {(marca || marcaLogo) && item.tipo === "image" && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-4"
-                      >
-                        {marcaLogo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={marcaLogo}
-                            alt=""
-                            draggable={false}
-                            className="max-h-[55%] max-w-[70%] -rotate-[18deg] select-none object-contain opacity-40"
-                          />
-                        ) : (
-                          <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(16px,2.6vw,34px)] text-white/35 mix-blend-overlay">
-                            {marca}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => favoritar(item.id)}
-                    aria-pressed={fav}
-                    aria-label={fav ? `Tirar ${item.nome} das escolhidas` : `Escolher ${item.nome}`}
-                    className={`absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition ${
-                      fav
-                        ? "bg-white text-[#a0694a]"
-                        : "bg-black/35 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-                    }`}
-                  >
-                    <Coracao cheio={fav} />
-                  </button>
-                  {podeBaixar && item.orig && (
-                    <button
-                      onClick={() => baixarUm(item)}
-                      aria-label={`Baixar ${item.nome}`}
-                      className="absolute bottom-2 right-2 hidden h-10 items-center justify-center rounded-full bg-black/45 px-4 text-[13px] font-medium text-white backdrop-blur md:group-hover:flex"
-                    >
-                      Baixar
-                    </button>
-                  )}
-                </figure>
+                <div key={p.id ?? "sem-pasta"}>
+                  <h3 className="mb-4 font-head text-2xl">{p.nome}</h3>
+                  {renderGrade(lista)}
+                </div>
               );
             })}
           </div>
+        ) : (
+          renderGrade(visiveis)
         )}
       </section>
 

@@ -120,20 +120,86 @@ function MockMobile({ tipo }: { tipo: "cheia" | "classica" | "simples" }) {
   );
 }
 
-function MockGrade({ tipo }: { tipo: "mosaico" | "quadrada" | "compacta" }) {
-  const cols = tipo === "compacta" ? 4 : 3;
-  const n = tipo === "compacta" ? 8 : 6;
+const bar = "rounded-[2px] bg-stone-400/60";
+
+// Layout no computador
+function MockColunas() {
   return (
-    <div
-      className="grid h-full w-full gap-1 p-2"
-      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
-    >
-      {Array.from({ length: n }).map((_, i) => (
-        <div
-          key={i}
-          className="rounded-[2px] bg-stone-400/60"
-          style={{ aspectRatio: tipo === "quadrada" ? "1 / 1" : i % 3 === 0 ? "3 / 4" : "4 / 3" }}
-        />
+    <div className="grid h-full w-full grid-cols-3 gap-1 p-2">
+      {[["3/4", "1", "4/3"], ["1", "4/3", "3/4"], ["4/3", "3/4", "1"]].map((col, c) => (
+        <div key={c} className="flex flex-col gap-1">
+          {col.map((ar, i) => (
+            <div key={i} className={bar} style={{ aspectRatio: ar }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+function MockLinhas() {
+  return (
+    <div className="flex h-full w-full flex-col gap-1 p-2">
+      {[[2, 1, 1.4], [1.2, 1.8], [1, 1.3, 1.1, 1.5]].map((row, r) => (
+        <div key={r} className="flex flex-1 gap-1">
+          {row.map((g, i) => (
+            <div key={i} className={bar} style={{ flexGrow: g, flexBasis: 0 }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Layout no celular (densidade)
+function MockCelDens({ tipo }: { tipo: "pequeno" | "grande" }) {
+  return (
+    <div className="mx-auto flex h-full w-[46%] flex-col gap-1 bg-bg p-1.5">
+      {tipo === "pequeno" ? (
+        <div className="grid flex-1 grid-cols-2 gap-1">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className={bar} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col gap-1">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className={`${bar} flex-1`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Exibição das pastas
+function MockPastas({ tipo }: { tipo: "individual" | "sequencia" }) {
+  if (tipo === "individual") {
+    return (
+      <div className="flex h-full w-full flex-col gap-2 p-3">
+        <div className="flex gap-1.5">
+          <div className="h-3 w-10 rounded-full bg-ink/70" />
+          <div className="h-3 w-8 rounded-full bg-stone-400/50" />
+          <div className="h-3 w-8 rounded-full bg-stone-400/50" />
+        </div>
+        <div className="grid flex-1 grid-cols-3 gap-1">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className={bar} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-full w-full flex-col gap-2 p-3">
+      {[0, 1].map((g) => (
+        <div key={g} className="flex flex-1 flex-col gap-1">
+          <div className="h-2 w-12 rounded-full bg-stone-500/60" />
+          <div className="grid flex-1 grid-cols-3 gap-1">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className={bar} />
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -172,7 +238,9 @@ export default function DesignGaleria({
   const fundo = estilo.fundo ?? "claro";
   const fonte = estilo.fonte ?? "universal";
   const tam = estilo.titulo_tam ?? "medio";
-  const grade = estilo.grade ?? "mosaico";
+  const grade = estilo.grade ?? "colunas";
+  const gradeCel = estilo.grade_cel ?? "pequeno";
+  const pastasExib = estilo.exibir_pastas ?? "individual";
   const esp = estilo.espacamento ?? "medio";
 
   async function mudar(patch: Estilo) {
@@ -353,17 +421,38 @@ export default function DesignGaleria({
             </div>
           </Secao>
 
-          {/* Layout das fotos */}
-          <Secao titulo="Layout das fotos">
-            <div className="grid max-w-[420px] grid-cols-3 gap-3">
-              <Cartao selecionado={grade === "mosaico"} aoClicar={() => mudar({ grade: "mosaico" })} rotulo="Mosaico">
-                <MockGrade tipo="mosaico" />
+          {/* Layout para computador */}
+          <Secao titulo="Layout para computador">
+            <div className="grid max-w-[320px] grid-cols-2 gap-3">
+              <Cartao selecionado={grade !== "linhas"} aoClicar={() => mudar({ grade: "colunas" })} rotulo="Colunas">
+                <MockColunas />
               </Cartao>
-              <Cartao selecionado={grade === "quadrada"} aoClicar={() => mudar({ grade: "quadrada" })} rotulo="Quadrada">
-                <MockGrade tipo="quadrada" />
+              <Cartao selecionado={grade === "linhas"} aoClicar={() => mudar({ grade: "linhas" })} rotulo="Linhas">
+                <MockLinhas />
               </Cartao>
-              <Cartao selecionado={grade === "compacta"} aoClicar={() => mudar({ grade: "compacta" })} rotulo="Compacta">
-                <MockGrade tipo="compacta" />
+            </div>
+          </Secao>
+
+          {/* Layout para celular */}
+          <Secao titulo="Layout para celular">
+            <div className="grid max-w-[320px] grid-cols-2 gap-3">
+              <Cartao selecionado={gradeCel !== "grande"} aoClicar={() => mudar({ grade_cel: "pequeno" })} rotulo="Pequeno">
+                <MockCelDens tipo="pequeno" />
+              </Cartao>
+              <Cartao selecionado={gradeCel === "grande"} aoClicar={() => mudar({ grade_cel: "grande" })} rotulo="Grande">
+                <MockCelDens tipo="grande" />
+              </Cartao>
+            </div>
+          </Secao>
+
+          {/* Exibição das pastas */}
+          <Secao titulo="Exibição das pastas">
+            <div className="grid max-w-[320px] grid-cols-2 gap-3">
+              <Cartao selecionado={pastasExib !== "sequencia"} aoClicar={() => mudar({ exibir_pastas: "individual" })} rotulo="Individual">
+                <MockPastas tipo="individual" />
+              </Cartao>
+              <Cartao selecionado={pastasExib === "sequencia"} aoClicar={() => mudar({ exibir_pastas: "sequencia" })} rotulo="Em sequência">
+                <MockPastas tipo="sequencia" />
               </Cartao>
             </div>
           </Secao>

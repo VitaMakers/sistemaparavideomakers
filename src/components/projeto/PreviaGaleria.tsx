@@ -23,8 +23,8 @@ export default function PreviaGaleria({
   const escuro = estilo.fundo === "escuro";
   const capa = estilo.capa ?? "cheia";
   const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
-  const grade = estilo.grade ?? "mosaico";
-  const quadrada = grade === "quadrada";
+  const layoutPc = estilo.grade === "linhas" ? "linhas" : "colunas";
+  const densCel = estilo.grade_cel === "grande" ? "grande" : "pequeno";
   const tam = estilo.titulo_tam ?? "medio";
   const esp = estilo.espacamento ?? "medio";
   const fonte = FONTES_GALERIA[estilo.fonte ?? "universal"];
@@ -35,8 +35,8 @@ export default function PreviaGaleria({
 
   const tamTitulo = tam === "pequeno" ? 16 : tam === "grande" ? 30 : 22;
   const gap = esp === "pequeno" ? 3 : esp === "grande" ? 10 : 6;
-  const colunas = grade === "compacta" ? 4 : 3;
-  const fotos = thumbs.slice(0, colunas * 2);
+  const fotos = thumbs.slice(0, 8);
+  const aspectos = ["3 / 4", "4 / 3", "1 / 1", "4 / 3", "1 / 1", "3 / 4", "4 / 3", "1 / 1"];
 
   function Titulo({ sobreFoto, escala = 1 }: { sobreFoto: boolean; escala?: number }) {
     return (
@@ -179,18 +179,29 @@ export default function PreviaGaleria({
             ))}
           </div>
 
-          {/* Grade — espelha a galeria real: mosaico/compacta = colunas (masonry), quadrada = grade */}
+          {/* Grade — espelha a galeria real: colunas = masonry, linhas = fileiras de altura igual */}
           <div className="px-3 pb-4">
             {fotos.length ? (
-              quadrada ? (
-                <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas}, 1fr)`, gap }}>
-                  {fotos.map((t, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={t} alt="" className="w-full rounded-md object-cover" style={{ aspectRatio: "1 / 1" }} />
-                  ))}
+              layoutPc === "linhas" ? (
+                <div className="flex flex-wrap" style={{ gap }}>
+                  {fotos.map((t, i) => {
+                    const ar = aspectos[i % aspectos.length];
+                    const [w, h] = ar.split(" / ").map(Number);
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={i}
+                        src={t}
+                        alt=""
+                        className="rounded-md object-cover"
+                        style={{ height: 70, flexGrow: w / h, flexBasis: (w / h) * 70, width: 0 }}
+                      />
+                    );
+                  })}
+                  <span aria-hidden style={{ flexGrow: 10, flexBasis: 0 }} />
                 </div>
               ) : (
-                <div style={{ columnCount: colunas, columnGap: gap }}>
+                <div style={{ columnCount: 3, columnGap: gap }}>
                   {fotos.map((t, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -198,7 +209,7 @@ export default function PreviaGaleria({
                       src={t}
                       alt=""
                       className="w-full rounded-md object-cover"
-                      style={{ marginBottom: gap, aspectRatio: i % 3 === 0 ? "3 / 4" : i % 3 === 1 ? "4 / 3" : "1 / 1" }}
+                      style={{ marginBottom: gap, aspectRatio: aspectos[i % aspectos.length] }}
                     />
                   ))}
                 </div>
@@ -220,6 +231,21 @@ export default function PreviaGaleria({
         <div className="rounded-[1.4rem] border-[3px] border-[#1b1a18] bg-[#1b1a18] p-[2px] shadow-xl">
           <div className="aspect-[9/18] overflow-hidden rounded-[1.1rem]" style={{ background: fundo }}>
             <CapaCelular />
+            {/* Grade no celular — reflete o Layout para celular (Pequeno = 2 col, Grande = 1 col) */}
+            {fotos.length > 0 && (
+              <div style={{ columnCount: densCel === "grande" ? 1 : 2, columnGap: 3, padding: 4 }}>
+                {fotos.slice(0, densCel === "grande" ? 3 : 6).map((t, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={i}
+                    src={t}
+                    alt=""
+                    className="w-full rounded object-cover"
+                    style={{ marginBottom: 3, aspectRatio: aspectos[i % aspectos.length] }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

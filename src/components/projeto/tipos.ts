@@ -26,7 +26,12 @@ export type FonteGaleria =
 export type Estilo = {
   capa?: "cheia" | "lado" | "classica" | "simples";
   capa_cel?: "cheia" | "classica" | "simples";
-  grade?: "mosaico" | "quadrada" | "compacta";
+  // Layout das fotos no computador: colunas (masonry) ou linhas (justificado).
+  grade?: "colunas" | "linhas";
+  // Densidade no celular: pequeno (2 colunas) ou grande (1 coluna).
+  grade_cel?: "pequeno" | "grande";
+  // Como as pastas aparecem: individual (uma por vez) ou em sequência (uma após a outra).
+  exibir_pastas?: "individual" | "sequencia";
   fundo?: "claro" | "escuro";
   fonte?: FonteGaleria;
   titulo_tam?: "pequeno" | "medio" | "grande";
