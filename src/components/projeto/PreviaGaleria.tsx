@@ -24,6 +24,7 @@ export default function PreviaGaleria({
   const capa = estilo.capa ?? "cheia";
   const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
   const grade = estilo.grade ?? "mosaico";
+  const quadrada = grade === "quadrada";
   const tam = estilo.titulo_tam ?? "medio";
   const esp = estilo.espacamento ?? "medio";
   const fonte = FONTES_GALERIA[estilo.fonte ?? "universal"];
@@ -39,13 +40,13 @@ export default function PreviaGaleria({
 
   function Titulo({ sobreFoto, escala = 1 }: { sobreFoto: boolean; escala?: number }) {
     return (
-      <div style={{ lineHeight: 1.05 }}>
+      <div style={{ lineHeight: 1.05, fontFamily: fonte.css }}>
         <div
           style={{
-            fontFamily: fonte.css,
             fontSize: tamTitulo * escala,
             color: sobreFoto ? "#fff" : tinta,
             fontWeight: 500,
+            letterSpacing: "-0.03em",
           }}
         >
           {titulo || "Título da galeria"}
@@ -139,11 +140,12 @@ export default function PreviaGaleria({
         <div style={{ color: tinta }}>
           {/* Capa (desktop) */}
           {capa === "cheia" && capaUrl ? (
-            <div className="relative h-48 w-full overflow-hidden">
+            <div className="relative h-56 w-full overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05))" }} />
-              <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-5 text-center">
+              <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.2))" }} />
+              {/* Mesmo alinhamento da galeria real: embaixo, à esquerda */}
+              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4">
                 <Olho sobreFoto />
                 <Titulo sobreFoto />
               </div>
@@ -177,21 +179,30 @@ export default function PreviaGaleria({
             ))}
           </div>
 
-          {/* Grade */}
+          {/* Grade — espelha a galeria real: mosaico/compacta = colunas (masonry), quadrada = grade */}
           <div className="px-3 pb-4">
             {fotos.length ? (
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas}, 1fr)`, gap }}>
-                {fotos.map((t, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={i}
-                    src={t}
-                    alt=""
-                    className="w-full rounded-md object-cover"
-                    style={{ aspectRatio: grade === "quadrada" ? "1 / 1" : i % 3 === 0 ? "3 / 4" : "4 / 3" }}
-                  />
-                ))}
-              </div>
+              quadrada ? (
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas}, 1fr)`, gap }}>
+                  {fotos.map((t, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={i} src={t} alt="" className="w-full rounded-md object-cover" style={{ aspectRatio: "1 / 1" }} />
+                  ))}
+                </div>
+              ) : (
+                <div style={{ columnCount: colunas, columnGap: gap }}>
+                  {fotos.map((t, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={i}
+                      src={t}
+                      alt=""
+                      className="w-full rounded-md object-cover"
+                      style={{ marginBottom: gap, aspectRatio: i % 3 === 0 ? "3 / 4" : i % 3 === 1 ? "4 / 3" : "1 / 1" }}
+                    />
+                  ))}
+                </div>
+              )
             ) : (
               <div
                 className="rounded-lg py-8 text-center text-[11px]"
