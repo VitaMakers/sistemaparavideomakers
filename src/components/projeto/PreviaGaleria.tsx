@@ -23,7 +23,8 @@ export default function PreviaGaleria({
   const escuro = estilo.fundo === "escuro";
   const capa = estilo.capa ?? "cheia";
   const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
-  const grade = estilo.grade ?? "mosaico";
+  const layoutPc = estilo.grade === "linhas" ? "linhas" : "colunas";
+  const densCel = estilo.grade_cel === "grande" ? "grande" : "pequeno";
   const tam = estilo.titulo_tam ?? "medio";
   const esp = estilo.espacamento ?? "medio";
   const fonte = FONTES_GALERIA[estilo.fonte ?? "universal"];
@@ -34,18 +35,18 @@ export default function PreviaGaleria({
 
   const tamTitulo = tam === "pequeno" ? 16 : tam === "grande" ? 30 : 22;
   const gap = esp === "pequeno" ? 3 : esp === "grande" ? 10 : 6;
-  const colunas = grade === "compacta" ? 4 : 3;
-  const fotos = thumbs.slice(0, colunas * 2);
+  const fotos = thumbs.slice(0, 8);
+  const aspectos = ["3 / 4", "4 / 3", "1 / 1", "4 / 3", "1 / 1", "3 / 4", "4 / 3", "1 / 1"];
 
   function Titulo({ sobreFoto, escala = 1 }: { sobreFoto: boolean; escala?: number }) {
     return (
-      <div style={{ lineHeight: 1.05 }}>
+      <div style={{ lineHeight: 1.05, fontFamily: fonte.css }}>
         <div
           style={{
-            fontFamily: fonte.css,
             fontSize: tamTitulo * escala,
             color: sobreFoto ? "#fff" : tinta,
             fontWeight: 500,
+            letterSpacing: "-0.03em",
           }}
         >
           {titulo || "Título da galeria"}
@@ -139,11 +140,12 @@ export default function PreviaGaleria({
         <div style={{ color: tinta }}>
           {/* Capa (desktop) */}
           {capa === "cheia" && capaUrl ? (
-            <div className="relative h-48 w-full overflow-hidden">
+            <div className="relative h-56 w-full overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05))" }} />
-              <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-5 text-center">
+              <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.2))" }} />
+              {/* Mesmo alinhamento da galeria real: embaixo, à esquerda */}
+              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4">
                 <Olho sobreFoto />
                 <Titulo sobreFoto />
               </div>
@@ -177,21 +179,41 @@ export default function PreviaGaleria({
             ))}
           </div>
 
-          {/* Grade */}
+          {/* Grade — espelha a galeria real: colunas = masonry, linhas = fileiras de altura igual */}
           <div className="px-3 pb-4">
             {fotos.length ? (
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas}, 1fr)`, gap }}>
-                {fotos.map((t, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={i}
-                    src={t}
-                    alt=""
-                    className="w-full rounded-md object-cover"
-                    style={{ aspectRatio: grade === "quadrada" ? "1 / 1" : i % 3 === 0 ? "3 / 4" : "4 / 3" }}
-                  />
-                ))}
-              </div>
+              layoutPc === "linhas" ? (
+                <div className="flex flex-wrap" style={{ gap }}>
+                  {fotos.map((t, i) => {
+                    const ar = aspectos[i % aspectos.length];
+                    const [w, h] = ar.split(" / ").map(Number);
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={i}
+                        src={t}
+                        alt=""
+                        className="rounded-md object-cover"
+                        style={{ height: 70, flexGrow: w / h, flexBasis: (w / h) * 70, width: 0 }}
+                      />
+                    );
+                  })}
+                  <span aria-hidden style={{ flexGrow: 10, flexBasis: 0 }} />
+                </div>
+              ) : (
+                <div style={{ columnCount: 3, columnGap: gap }}>
+                  {fotos.map((t, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={i}
+                      src={t}
+                      alt=""
+                      className="w-full rounded-md object-cover"
+                      style={{ marginBottom: gap, aspectRatio: aspectos[i % aspectos.length] }}
+                    />
+                  ))}
+                </div>
+              )
             ) : (
               <div
                 className="rounded-lg py-8 text-center text-[11px]"
@@ -209,6 +231,21 @@ export default function PreviaGaleria({
         <div className="rounded-[1.4rem] border-[3px] border-[#1b1a18] bg-[#1b1a18] p-[2px] shadow-xl">
           <div className="aspect-[9/18] overflow-hidden rounded-[1.1rem]" style={{ background: fundo }}>
             <CapaCelular />
+            {/* Grade no celular — reflete o Layout para celular (Pequeno = 2 col, Grande = 1 col) */}
+            {fotos.length > 0 && (
+              <div style={{ columnCount: densCel === "grande" ? 1 : 2, columnGap: 3, padding: 4 }}>
+                {fotos.slice(0, densCel === "grande" ? 3 : 6).map((t, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={i}
+                    src={t}
+                    alt=""
+                    className="w-full rounded object-cover"
+                    style={{ marginBottom: 3, aspectRatio: aspectos[i % aspectos.length] }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
