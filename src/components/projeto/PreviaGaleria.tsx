@@ -1,9 +1,10 @@
 "use client";
 
-import type { Estilo } from "./tipos";
+import { FONTES_GALERIA, type Estilo } from "./tipos";
 
 // Prévia ao vivo da galeria do cliente dentro do editor de design.
-// É uma representação visual (não a galeria real), que reage aos ajustes.
+// É uma representação visual (não a galeria real), que reage aos ajustes:
+// desktop + um celular flutuante mostrando a capa no mobile.
 export default function PreviaGaleria({
   estilo,
   capaUrl,
@@ -21,146 +22,194 @@ export default function PreviaGaleria({
 }) {
   const escuro = estilo.fundo === "escuro";
   const capa = estilo.capa ?? "cheia";
+  const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
   const grade = estilo.grade ?? "mosaico";
   const tam = estilo.titulo_tam ?? "medio";
   const esp = estilo.espacamento ?? "medio";
+  const fonte = FONTES_GALERIA[estilo.fonte ?? "universal"];
 
   const fundo = escuro ? "#141311" : "#ffffff";
   const tinta = escuro ? "#f4f1ec" : "#1a1a1a";
   const suave = escuro ? "rgba(244,241,236,0.6)" : "rgba(26,26,26,0.55)";
 
-  const tamTitulo = tam === "pequeno" ? 18 : tam === "grande" ? 34 : 25;
+  const tamTitulo = tam === "pequeno" ? 16 : tam === "grande" ? 30 : 22;
   const gap = esp === "pequeno" ? 3 : esp === "grande" ? 10 : 6;
-  const colunas = grade === "compacta" ? 4 : grade === "quadrada" ? 3 : 3;
+  const colunas = grade === "compacta" ? 4 : 3;
   const fotos = thumbs.slice(0, colunas * 2);
 
-  const Titulo = (
-    <div style={{ lineHeight: 1 }}>
-      <div
-        style={{
-          fontFamily: "var(--font-head, Georgia, serif)",
-          fontSize: tamTitulo,
-          color: capa === "cheia" && capaUrl ? "#fff" : tinta,
-          fontWeight: 500,
-        }}
-      >
-        {titulo || "Título da galeria"}
-      </div>
-      {cliente && (
+  function Titulo({ sobreFoto, escala = 1 }: { sobreFoto: boolean; escala?: number }) {
+    return (
+      <div style={{ lineHeight: 1.05 }}>
         <div
           style={{
-            marginTop: 6,
-            fontSize: 11,
-            color: capa === "cheia" && capaUrl ? "rgba(255,255,255,0.85)" : suave,
+            fontFamily: fonte.css,
+            fontSize: tamTitulo * escala,
+            color: sobreFoto ? "#fff" : tinta,
+            fontWeight: 500,
           }}
         >
-          {cliente}
+          {titulo || "Título da galeria"}
         </div>
-      )}
-    </div>
-  );
-
-  const Olho = (
-    <div
-      style={{
-        fontSize: 9,
-        letterSpacing: "0.18em",
-        textTransform: "uppercase",
-        color: capa === "cheia" && capaUrl ? "rgba(255,255,255,0.8)" : suave,
-      }}
-    >
-      {estudio}
-    </div>
-  );
-
-  return (
-    <div
-      className="overflow-hidden rounded-2xl border border-line shadow-sm"
-      style={{ background: fundo }}
-      aria-label="Prévia da galeria"
-    >
-      {/* Barra de janela */}
-      <div className="flex items-center gap-1.5 border-b border-line/60 px-3 py-2">
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="ml-2 text-[10px] text-faint">Prévia do cliente</span>
-      </div>
-
-      <div style={{ color: tinta }}>
-        {/* Capa */}
-        {capa === "cheia" && capaUrl ? (
-          <div className="relative h-44 w-full overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-            <div
-              className="absolute inset-0"
-              style={{ background: "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05))" }}
-            />
-            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4">
-              {Olho}
-              {Titulo}
-            </div>
-          </div>
-        ) : capa === "lado" && capaUrl ? (
-          <div className="grid grid-cols-2">
-            <div className="flex flex-col justify-center gap-2 p-4">
-              {Olho}
-              {Titulo}
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capaUrl} alt="" className="h-40 w-full object-cover" />
-          </div>
-        ) : capa === "classica" && capaUrl ? (
-          <div className="flex flex-col items-center gap-2 px-4 pb-2 pt-5 text-center">
-            {Olho}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={capaUrl} alt="" className="max-h-32 w-auto max-w-[80%] rounded-lg object-contain" />
-            <div className="mt-1">{Titulo}</div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2 px-4 pb-3 pt-7 text-center">
-            {Olho}
-            {Titulo}
+        {cliente && (
+          <div
+            style={{
+              marginTop: 5,
+              fontSize: 10 * escala,
+              color: sobreFoto ? "rgba(255,255,255,0.85)" : suave,
+            }}
+          >
+            {cliente}
           </div>
         )}
+      </div>
+    );
+  }
 
-        {/* Barra de ações falsa */}
-        <div className="flex items-center justify-center gap-3 px-4 py-3">
-          {["Favoritos", "Compartilhar", "Baixar"].map((a) => (
-            <span
-              key={a}
-              className="rounded-full px-2.5 py-1 text-[9px]"
-              style={{ border: `1px solid ${suave}`, color: suave }}
-            >
-              {a}
-            </span>
-          ))}
+  function Olho({ sobreFoto, escala = 1 }: { sobreFoto: boolean; escala?: number }) {
+    return (
+      <div
+        style={{
+          fontFamily: fonte.css,
+          fontSize: 8 * escala,
+          letterSpacing: "0.18em",
+          textTransform: "uppercase",
+          color: sobreFoto ? "rgba(255,255,255,0.8)" : suave,
+        }}
+      >
+        {estudio}
+      </div>
+    );
+  }
+
+  // Capa do celular (dentro do frame do telefone)
+  function CapaCelular() {
+    if (capaCel === "cheia" && capaUrl) {
+      return (
+        <div className="relative h-full w-full overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0.05))" }} />
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-3">
+            <Olho sobreFoto escala={0.85} />
+            <Titulo sobreFoto escala={0.85} />
+          </div>
+        </div>
+      );
+    }
+    if (capaCel === "classica" && capaUrl) {
+      return (
+        <div className="flex h-full w-full flex-col" style={{ background: fundo }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={capaUrl} alt="" className="h-1/2 w-full object-cover" />
+          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-2 text-center">
+            <Olho sobreFoto={false} escala={0.85} />
+            <Titulo sobreFoto={false} escala={0.85} />
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center" style={{ background: fundo }}>
+        <Olho sobreFoto={false} escala={0.85} />
+        <Titulo sobreFoto={false} escala={0.85} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      {fonte.link && (
+        // eslint-disable-next-line @next/next/no-page-custom-font
+        <link rel="stylesheet" href={fonte.link} />
+      )}
+
+      {/* Janela do desktop */}
+      <div
+        className="overflow-hidden rounded-2xl border border-line shadow-sm"
+        style={{ background: fundo }}
+        aria-label="Prévia da galeria no computador"
+      >
+        <div className="flex items-center gap-1.5 border-b border-line/60 px-3 py-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="ml-2 text-[10px] text-faint">Prévia do cliente</span>
         </div>
 
-        {/* Grade */}
-        <div className="px-3 pb-4">
-          {fotos.length ? (
-            <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas}, 1fr)`, gap }}>
-              {fotos.map((t, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={i}
-                  src={t}
-                  alt=""
-                  className="w-full rounded-md object-cover"
-                  style={{ aspectRatio: grade === "quadrada" ? "1 / 1" : i % 3 === 0 ? "3 / 4" : "4 / 3" }}
-                />
-              ))}
+        <div style={{ color: tinta }}>
+          {/* Capa (desktop) */}
+          {capa === "cheia" && capaUrl ? (
+            <div className="relative h-48 w-full overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.05))" }} />
+              <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-5 text-center">
+                <Olho sobreFoto />
+                <Titulo sobreFoto />
+              </div>
+            </div>
+          ) : capa === "lado" && capaUrl ? (
+            <div className="grid grid-cols-2">
+              <div className="flex flex-col justify-center gap-2 p-4">
+                <Olho sobreFoto={false} />
+                <Titulo sobreFoto={false} />
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={capaUrl} alt="" className="h-44 w-full object-cover" />
             </div>
           ) : (
-            <div
-              className="rounded-lg py-8 text-center text-[11px]"
-              style={{ color: suave, border: `1px dashed ${suave}` }}
-            >
-              As fotos enviadas aparecem aqui.
+            <div className="flex flex-col items-center gap-2 px-4 pb-3 pt-8 text-center">
+              <Olho sobreFoto={false} />
+              <Titulo sobreFoto={false} />
             </div>
           )}
+
+          {/* Barra de ações falsa */}
+          <div className="flex items-center justify-center gap-3 px-4 py-3">
+            {["Favoritos", "Compartilhar", "Baixar"].map((a) => (
+              <span
+                key={a}
+                className="rounded-full px-2.5 py-1 text-[9px]"
+                style={{ border: `1px solid ${suave}`, color: suave }}
+              >
+                {a}
+              </span>
+            ))}
+          </div>
+
+          {/* Grade */}
+          <div className="px-3 pb-4">
+            {fotos.length ? (
+              <div style={{ display: "grid", gridTemplateColumns: `repeat(${colunas}, 1fr)`, gap }}>
+                {fotos.map((t, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={i}
+                    src={t}
+                    alt=""
+                    className="w-full rounded-md object-cover"
+                    style={{ aspectRatio: grade === "quadrada" ? "1 / 1" : i % 3 === 0 ? "3 / 4" : "4 / 3" }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="rounded-lg py-8 text-center text-[11px]"
+                style={{ color: suave, border: `1px dashed ${suave}` }}
+              >
+                As fotos enviadas aparecem aqui.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Celular flutuante */}
+      <div className="pointer-events-none absolute -right-2 top-8 w-[30%] max-w-[150px] sm:-right-4">
+        <div className="rounded-[1.4rem] border-[3px] border-[#1b1a18] bg-[#1b1a18] p-[2px] shadow-xl">
+          <div className="aspect-[9/18] overflow-hidden rounded-[1.1rem]" style={{ background: fundo }}>
+            <CapaCelular />
+          </div>
         </div>
       </div>
     </div>

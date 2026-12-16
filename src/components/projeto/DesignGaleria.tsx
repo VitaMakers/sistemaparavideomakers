@@ -4,42 +4,142 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { garantirGaleria } from "./galeria";
-import { miniatura, type Estilo, type Galeria, type Midia } from "./tipos";
+import {
+  miniatura,
+  FONTES_GALERIA,
+  FONTES_ORDEM,
+  type Estilo,
+  type Galeria,
+  type Midia,
+} from "./tipos";
 import PreviaGaleria from "./PreviaGaleria";
 
-function Opcoes<T extends string>({
-  rotulo,
-  valor,
-  opcoes,
-  aoMudar,
-}: {
-  rotulo: string;
-  valor: T;
-  opcoes: { v: T; t: string }[];
-  aoMudar: (v: T) => void;
-}) {
+/* ---------- Peças de UI ---------- */
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="rotulo">{rotulo}</div>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={rotulo}>
-        {opcoes.map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            role="radio"
-            aria-checked={valor === o.v}
-            onClick={() => aoMudar(o.v)}
-            className={`rounded-full px-4 py-2 text-sm transition ${
-              valor === o.v ? "bg-ink text-bg" : "bg-panel-2 text-ink hover:bg-line"
-            }`}
-          >
-            {o.t}
-          </button>
-        ))}
-      </div>
+      <div className="text-sm font-medium">{titulo}</div>
+      <div className="mt-3">{children}</div>
     </div>
   );
 }
+
+function Cartao({
+  selecionado,
+  aoClicar,
+  rotulo,
+  children,
+}: {
+  selecionado: boolean;
+  aoClicar: () => void;
+  rotulo: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selecionado}
+      onClick={aoClicar}
+      className="group text-left"
+    >
+      <div
+        className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-panel-2 transition ${
+          selecionado ? "border-ink" : "border-line group-hover:border-faint"
+        }`}
+      >
+        {children}
+        <span
+          className={`absolute bottom-2 right-2 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] ${
+            selecionado ? "border-ink bg-ink text-bg" : "border-line bg-bg text-transparent"
+          }`}
+          aria-hidden="true"
+        >
+          ✓
+        </span>
+      </div>
+      <div className={`mt-2 text-center text-sm ${selecionado ? "text-ink" : "text-muted"}`}>
+        {rotulo}
+      </div>
+    </button>
+  );
+}
+
+/* ---------- Mini-maquetes ---------- */
+
+function MockDesktop({ tipo }: { tipo: "cheia" | "lado" | "simples" }) {
+  const T = <span className="rounded-sm bg-current px-2 py-0.5 text-[6px] leading-none opacity-80" />;
+  if (tipo === "cheia") {
+    return (
+      <div className="flex h-full w-full items-end bg-stone-400/70 p-2">
+        <div className="text-white">{T}</div>
+      </div>
+    );
+  }
+  if (tipo === "lado") {
+    return (
+      <div className="grid h-full w-full grid-cols-2">
+        <div className="flex items-center justify-center bg-bg text-ink/70">{T}</div>
+        <div className="bg-stone-400/70" />
+      </div>
+    );
+  }
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-bg text-ink/70">{T}</div>
+  );
+}
+
+function MockMobile({ tipo }: { tipo: "cheia" | "classica" | "simples" }) {
+  const T = <span className="rounded-sm bg-current px-2 py-0.5 text-[6px] leading-none opacity-80" />;
+  const chevron = <span className="mt-1 text-[7px] leading-none opacity-50">⌄</span>;
+  if (tipo === "cheia") {
+    return (
+      <div className="mx-auto flex h-full w-[46%] flex-col items-center justify-center gap-1 bg-stone-400/70 text-white">
+        {T}
+        {chevron}
+      </div>
+    );
+  }
+  if (tipo === "classica") {
+    return (
+      <div className="mx-auto flex h-full w-[46%] flex-col bg-bg">
+        <div className="h-1/2 w-full bg-stone-400/70" />
+        <div className="flex flex-1 flex-col items-center justify-center gap-1 text-ink/70">
+          {T}
+          {chevron}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto flex h-full w-[46%] flex-col items-center justify-center gap-1 bg-bg text-ink/70">
+      {T}
+      {chevron}
+    </div>
+  );
+}
+
+function MockGrade({ tipo }: { tipo: "mosaico" | "quadrada" | "compacta" }) {
+  const cols = tipo === "compacta" ? 4 : 3;
+  const n = tipo === "compacta" ? 8 : 6;
+  return (
+    <div
+      className="grid h-full w-full gap-1 p-2"
+      style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+    >
+      {Array.from({ length: n }).map((_, i) => (
+        <div
+          key={i}
+          className="rounded-[2px] bg-stone-400/60"
+          style={{ aspectRatio: tipo === "quadrada" ? "1 / 1" : i % 3 === 0 ? "3 / 4" : "4 / 3" }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Editor ---------- */
 
 export default function DesignGaleria({
   tenantId,
@@ -66,6 +166,14 @@ export default function DesignGaleria({
   const [estado, setEstado] = useState<{ texto: string; erro?: boolean } | null>(null);
 
   const capaUrl = capa ? miniatura(capa) : thumbs[0] ?? null;
+
+  const capaPc = estilo.capa === "lado" ? "lado" : estilo.capa === "simples" ? "simples" : "cheia";
+  const capaCel = estilo.capa_cel ?? (capaPc === "lado" ? "classica" : capaPc === "simples" ? "simples" : "cheia");
+  const fundo = estilo.fundo ?? "claro";
+  const fonte = estilo.fonte ?? "universal";
+  const tam = estilo.titulo_tam ?? "medio";
+  const grade = estilo.grade ?? "mosaico";
+  const esp = estilo.espacamento ?? "medio";
 
   async function mudar(patch: Estilo) {
     const antes = estilo;
@@ -98,10 +206,23 @@ export default function DesignGaleria({
 
   return (
     <section>
+      {/* Carrega as fontes para as amostras renderizarem no tipo certo */}
+      {FONTES_ORDEM.map((k) =>
+        FONTES_GALERIA[k].link ? (
+          // eslint-disable-next-line @next/next/no-page-custom-font
+          <link key={k} rel="stylesheet" href={FONTES_GALERIA[k].link} />
+        ) : null,
+      )}
+
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="font-head text-3xl">
-          Design e <span className="fat">capa.</span>
-        </h2>
+        <div>
+          <h2 className="font-head text-3xl">
+            Design e <span className="fat">capa.</span>
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Personalize a capa e as configurações de design (cor de fundo, layout e outros elementos).
+          </p>
+        </div>
         <span
           className={`text-sm ${estado?.erro ? "text-red-700" : "text-muted"}`}
           role="status"
@@ -111,94 +232,160 @@ export default function DesignGaleria({
         </span>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_minmax(320px,440px)]">
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_minmax(340px,480px)]">
         {/* Controles */}
-        <div className="grid content-start gap-6">
-          <div className="quadro">
-            <div className="olho">Capa</div>
-            <div className="mt-4 grid gap-5 sm:grid-cols-[150px_1fr]">
-              <div>
-                <div className="aspect-[4/3] overflow-hidden rounded-xl bg-panel-2">
+        <div className="grid content-start gap-8">
+          {/* Capa da galeria */}
+          <Secao titulo="Capa da galeria">
+            <div className="flex gap-4">
+              <div className="w-[120px] shrink-0">
+                <div className="aspect-[3/4] overflow-hidden rounded-xl bg-panel-2">
                   {capaUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={capaUrl} alt="Capa da galeria" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full items-center justify-center px-3 text-center text-sm text-faint">
-                      Usando a primeira foto
+                    <span className="flex h-full items-center justify-center px-3 text-center text-xs text-faint">
+                      Sem foto ainda
                     </span>
                   )}
                 </div>
-                <p className="mt-2 text-xs text-muted">
-                  Para trocar, selecione uma foto na grade acima e toque em “Usar como capa”.
+              </div>
+              <div className="text-sm text-muted">
+                <p>
+                  A capa usa a foto marcada na aba <strong className="text-ink">Galeria</strong>. Para
+                  trocar, abra a Galeria, selecione uma foto e toque em “Usar como capa”.
                 </p>
-                {capaId && (
+                {capaId ? (
                   <button
                     type="button"
-                    className="mt-1 border-b border-line pb-0.5 text-xs hover:border-ink"
+                    className="mt-2 border-b border-line pb-0.5 text-ink hover:border-ink"
                     onClick={tirarCapa}
                   >
                     Voltar a usar a primeira foto
                   </button>
+                ) : (
+                  <p className="mt-2 text-faint">No momento, usando a primeira foto da galeria.</p>
                 )}
               </div>
-              <div className="grid content-start gap-5">
-                <Opcoes
-                  rotulo="Estilo da capa"
-                  valor={estilo.capa ?? "cheia"}
-                  aoMudar={(capa) => mudar({ capa })}
-                  opcoes={[
-                    { v: "cheia", t: "Tela cheia" },
-                    { v: "lado", t: "Foto ao lado" },
-                    { v: "classica", t: "Clássica" },
-                    { v: "simples", t: "Só o título" },
-                  ]}
-                />
-                <Opcoes
-                  rotulo="Tamanho do título"
-                  valor={estilo.titulo_tam ?? "medio"}
-                  aoMudar={(titulo_tam) => mudar({ titulo_tam })}
-                  opcoes={[
-                    { v: "pequeno", t: "Pequeno" },
-                    { v: "medio", t: "Médio" },
-                    { v: "grande", t: "Grande" },
-                  ]}
-                />
-              </div>
             </div>
-          </div>
+          </Secao>
 
-          <div className="quadro grid gap-5">
-            <div className="olho">Aparência</div>
-            <Opcoes
-              rotulo="Esquema de cores"
-              valor={estilo.fundo ?? "claro"}
-              aoMudar={(fundo) => mudar({ fundo })}
-              opcoes={[
-                { v: "claro", t: "Claro" },
-                { v: "escuro", t: "Escuro" },
-              ]}
-            />
-            <Opcoes
-              rotulo="Layout das fotos"
-              valor={estilo.grade ?? "mosaico"}
-              aoMudar={(grade) => mudar({ grade })}
-              opcoes={[
-                { v: "mosaico", t: "Mosaico" },
-                { v: "quadrada", t: "Quadrada" },
-                { v: "compacta", t: "Compacta" },
-              ]}
-            />
-            <Opcoes
-              rotulo="Espaçamento entre as fotos"
-              valor={estilo.espacamento ?? "medio"}
-              aoMudar={(espacamento) => mudar({ espacamento })}
-              opcoes={[
-                { v: "pequeno", t: "Pequeno" },
-                { v: "medio", t: "Médio" },
-                { v: "grande", t: "Grande" },
-              ]}
-            />
-          </div>
+          {/* Capa no computador */}
+          <Secao titulo="Capa no computador">
+            <div className="grid grid-cols-3 gap-3">
+              <Cartao selecionado={capaPc === "cheia"} aoClicar={() => mudar({ capa: "cheia" })} rotulo="Horizontal">
+                <MockDesktop tipo="cheia" />
+              </Cartao>
+              <Cartao selecionado={capaPc === "lado"} aoClicar={() => mudar({ capa: "lado" })} rotulo="Vertical">
+                <MockDesktop tipo="lado" />
+              </Cartao>
+              <Cartao selecionado={capaPc === "simples"} aoClicar={() => mudar({ capa: "simples" })} rotulo="Sem foto">
+                <MockDesktop tipo="simples" />
+              </Cartao>
+            </div>
+          </Secao>
+
+          {/* Capa no celular */}
+          <Secao titulo="Capa no celular">
+            <div className="grid grid-cols-3 gap-3">
+              <Cartao selecionado={capaCel === "cheia"} aoClicar={() => mudar({ capa_cel: "cheia" })} rotulo="Horizontal">
+                <MockMobile tipo="cheia" />
+              </Cartao>
+              <Cartao selecionado={capaCel === "classica"} aoClicar={() => mudar({ capa_cel: "classica" })} rotulo="Vertical">
+                <MockMobile tipo="classica" />
+              </Cartao>
+              <Cartao selecionado={capaCel === "simples"} aoClicar={() => mudar({ capa_cel: "simples" })} rotulo="Sem foto">
+                <MockMobile tipo="simples" />
+              </Cartao>
+            </div>
+          </Secao>
+
+          {/* Esquema de cores */}
+          <Secao titulo="Esquema de cores">
+            <div className="grid max-w-[320px] grid-cols-2 gap-3">
+              <Cartao selecionado={fundo === "escuro"} aoClicar={() => mudar({ fundo: "escuro" })} rotulo="Escuro">
+                <div className="flex h-full w-full items-center justify-center p-4">
+                  <div className="h-full w-full rounded-lg bg-[#1b1a18]" />
+                </div>
+              </Cartao>
+              <Cartao selecionado={fundo === "claro"} aoClicar={() => mudar({ fundo: "claro" })} rotulo="Claro">
+                <div className="flex h-full w-full items-center justify-center p-4">
+                  <div className="h-full w-full rounded-lg border border-line bg-white" />
+                </div>
+              </Cartao>
+            </div>
+          </Secao>
+
+          {/* Fonte */}
+          <Secao titulo="Fonte">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {FONTES_ORDEM.map((k) => {
+                const f = FONTES_GALERIA[k];
+                return (
+                  <Cartao key={k} selecionado={fonte === k} aoClicar={() => mudar({ fonte: k })} rotulo={f.rotulo}>
+                    <div
+                      className="flex h-full w-full flex-col items-center justify-center bg-bg px-2 text-center leading-tight"
+                      style={{ fontFamily: f.css }}
+                    >
+                      <span className="text-lg text-ink">{f.rotulo}</span>
+                      <span className="text-[11px] text-muted">{f.amostra}</span>
+                    </div>
+                  </Cartao>
+                );
+              })}
+            </div>
+          </Secao>
+
+          {/* Título da capa */}
+          <Secao titulo="Título da capa">
+            <div className="grid max-w-[420px] grid-cols-3 gap-3">
+              {([
+                ["pequeno", "Pequeno", "text-lg"],
+                ["medio", "Médio", "text-2xl"],
+                ["grande", "Grande", "text-4xl"],
+              ] as const).map(([v, r, cls]) => (
+                <Cartao key={v} selecionado={tam === v} aoClicar={() => mudar({ titulo_tam: v })} rotulo={r}>
+                  <div className="flex h-full w-full items-center justify-center bg-bg">
+                    <span className={`font-head ${cls} text-ink`}>ABC</span>
+                  </div>
+                </Cartao>
+              ))}
+            </div>
+          </Secao>
+
+          {/* Layout das fotos */}
+          <Secao titulo="Layout das fotos">
+            <div className="grid max-w-[420px] grid-cols-3 gap-3">
+              <Cartao selecionado={grade === "mosaico"} aoClicar={() => mudar({ grade: "mosaico" })} rotulo="Mosaico">
+                <MockGrade tipo="mosaico" />
+              </Cartao>
+              <Cartao selecionado={grade === "quadrada"} aoClicar={() => mudar({ grade: "quadrada" })} rotulo="Quadrada">
+                <MockGrade tipo="quadrada" />
+              </Cartao>
+              <Cartao selecionado={grade === "compacta"} aoClicar={() => mudar({ grade: "compacta" })} rotulo="Compacta">
+                <MockGrade tipo="compacta" />
+              </Cartao>
+            </div>
+          </Secao>
+
+          {/* Espaçamento */}
+          <Secao titulo="Espaçamento entre as fotos">
+            <div className="grid max-w-[420px] grid-cols-3 gap-3">
+              {([
+                ["pequeno", "Pequeno", 1],
+                ["medio", "Médio", 3],
+                ["grande", "Grande", 6],
+              ] as const).map(([v, r, gp]) => (
+                <Cartao key={v} selecionado={esp === v} aoClicar={() => mudar({ espacamento: v })} rotulo={r}>
+                  <div className="grid h-full w-full grid-cols-3 p-2" style={{ gap: gp }}>
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="rounded-[2px] bg-stone-400/60" style={{ aspectRatio: "4 / 3" }} />
+                    ))}
+                  </div>
+                </Cartao>
+              ))}
+            </div>
+          </Secao>
         </div>
 
         {/* Prévia ao vivo */}
@@ -211,8 +398,8 @@ export default function DesignGaleria({
             estudio={estudio}
             thumbs={thumbs}
           />
-          <p className="mt-2 text-center text-xs text-faint">
-            Prévia aproximada. Use “Ver galeria” para abrir do jeito que o cliente vê.
+          <p className="mt-3 text-center text-xs text-faint">
+            Prévia aproximada. Use “Prévia” no topo para abrir do jeito que o cliente vê.
           </p>
         </div>
       </div>
