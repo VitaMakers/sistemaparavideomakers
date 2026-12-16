@@ -84,6 +84,11 @@ export default function Favoritas({
                       {[p?.email, p?.whatsapp].filter(Boolean).join(" · ") ||
                         "Não deixou contato"}
                     </div>
+                    {p?.infos && (
+                      <div className="mt-1 whitespace-pre-line break-words text-sm text-muted">
+                        {p.infos}
+                      </div>
+                    )}
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <span className="etiqueta">
                         {n} {n === 1 ? "foto escolhida" : "fotos escolhidas"}

@@ -19,6 +19,8 @@ export type Estilo = {
   capa?: "cheia" | "lado" | "classica" | "simples";
   grade?: "mosaico" | "quadrada" | "compacta";
   fundo?: "claro" | "escuro";
+  titulo_tam?: "pequeno" | "medio" | "grande";
+  espacamento?: "pequeno" | "medio" | "grande";
   // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
   mostrar_compartilhar?: boolean;
   mostrar_cartao?: boolean;
@@ -59,6 +61,7 @@ export type Visitante = {
   nome: string | null;
   email: string | null;
   whatsapp: string | null;
+  infos: string | null;
   enviada_em: string | null;
 };
 
