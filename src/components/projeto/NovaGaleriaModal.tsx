@@ -51,12 +51,14 @@ function Chave({
   etiqueta?: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-3.5">
+    <div className="flex items-start justify-between gap-4 py-3">
       <div>
         <div className="flex flex-wrap items-center gap-2 font-medium">
           {titulo}
           {etiqueta && (
-            <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[0.7rem] text-muted">{etiqueta}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-panel-2 px-2 py-0.5 text-[0.7rem] text-muted">
+              {etiqueta}
+            </span>
           )}
         </div>
         {ajuda && <div className="mt-0.5 text-sm text-muted">{ajuda}</div>}
@@ -74,17 +76,21 @@ function Chave({
   );
 }
 
-function Pills<T extends string>({
+function Segmento<T extends string>({
   valor,
   opcoes,
   aoMudar,
 }: {
   valor: T;
-  opcoes: { v: T; t: string }[];
+  opcoes: { v: T; t: string; icone?: React.ReactNode }[];
   aoMudar: (v: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup">
+    <div
+      className="grid gap-1 rounded-xl border border-line bg-panel-2 p-1"
+      style={{ gridTemplateColumns: `repeat(${opcoes.length}, minmax(0, 1fr))` }}
+      role="radiogroup"
+    >
       {opcoes.map((o) => (
         <button
           key={o.v}
@@ -92,10 +98,11 @@ function Pills<T extends string>({
           role="radio"
           aria-checked={valor === o.v}
           onClick={() => aoMudar(o.v)}
-          className={`rounded-full px-4 py-2 text-sm transition ${
-            valor === o.v ? "bg-ink text-bg" : "bg-panel-2 text-ink hover:bg-line"
+          className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm transition ${
+            valor === o.v ? "bg-bg font-medium text-ink shadow-sm" : "text-muted hover:text-ink"
           }`}
         >
+          {o.icone}
           {o.t}
         </button>
       ))}
@@ -104,8 +111,29 @@ function Pills<T extends string>({
 }
 
 function Bloco({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-line p-4 md:p-5">{children}</div>;
+  return <div className="rounded-2xl border border-line bg-bg p-4 md:p-5">{children}</div>;
 }
+
+const IconeFoto = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="8.5" cy="8.5" r="1.5" />
+    <path d="M21 15l-5-5L5 21" />
+  </svg>
+);
+const IconeCarrinho = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <circle cx="9" cy="21" r="1" />
+    <circle cx="20" cy="21" r="1" />
+    <path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6" />
+  </svg>
+);
+const IconeGlobo = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+  </svg>
+);
 
 export default function NovaGaleriaModal({
   tenantId,
@@ -123,18 +151,17 @@ export default function NovaGaleriaModal({
 
   // Principal
   const [titulo, setTitulo] = useState("");
-  const [cliente, setCliente] = useState("");
-  const [tipoMidia, setTipoMidia] = useState<"foto" | "video" | "story">("foto");
   const [dataEnsaio, setDataEnsaio] = useState("");
   const [armazenar, setArmazenar] = useState<"periodo" | "indeterminado">("indeterminado");
   const [periodo, setPeriodo] = useState<Periodo>("1m");
   const [emailCliente, setEmailCliente] = useState("");
-  const [tipo, setTipo] = useState<"entrega" | "selecao" | "venda">("entrega");
+  const [tipoBase, setTipoBase] = useState<"entrega" | "venda">("entrega");
   const [preco, setPreco] = useState("");
   const [download, setDownload] = useState(true);
   const [marca, setMarca] = useState(false);
 
   // Favoritos
+  const [permitirSelecao, setPermitirSelecao] = useState(true);
   const [nomeFavoritos, setNomeFavoritos] = useState("Seleção de fotos");
   const [limitar, setLimitar] = useState(false);
   const [limite, setLimite] = useState("40");
@@ -154,6 +181,7 @@ export default function NovaGaleriaModal({
   const [mostrarNomeCapa, setMostrarNomeCapa] = useState(true);
 
   // Privacidade
+  const [protegerSenha, setProtegerSenha] = useState(false);
   const [senha, setSenha] = useState("");
 
   const refTitulo = useRef<HTMLInputElement>(null);
@@ -185,7 +213,7 @@ export default function NovaGaleriaModal({
 
     const { data: proj, error: e1 } = await supabase
       .from("projects")
-      .insert({ tenant_id: tenantId, titulo: t, cliente_nome: cliente.trim() || null, tipo: tipoMidia })
+      .insert({ tenant_id: tenantId, titulo: t, cliente_nome: null, tipo: "foto" })
       .select("id")
       .single();
     if (e1 || !proj) {
@@ -193,6 +221,9 @@ export default function NovaGaleriaModal({
       setErro("Não foi possível criar a galeria. Tente de novo.");
       return;
     }
+
+    const tipoFinal: "entrega" | "selecao" | "venda" =
+      tipoBase === "venda" ? "venda" : permitirSelecao ? "selecao" : "entrega";
 
     const g = await garantirGaleria(supabase, tenantId, proj.id);
     if (g) {
@@ -213,26 +244,24 @@ export default function NovaGaleriaModal({
       await supabase
         .from("galleries")
         .update({
-          tipo,
+          tipo: tipoFinal,
           download_liberado: download,
-          marca_dagua: marca,
+          marca_dagua: marca && !download,
           pedir_email: pedirEmail,
           avaliacoes_ativas: avaliacoes,
           expira_em: armazenar === "periodo" ? calcExpira(periodo) : null,
-          limite_selecao: tipo === "selecao" && limitar && nLimite > 0 ? nLimite : null,
-          preco_foto_centavos: tipo === "venda" && paraCentavos(preco) > 0 ? paraCentavos(preco) : null,
+          limite_selecao: tipoFinal === "selecao" && limitar && nLimite > 0 ? nLimite : null,
+          preco_foto_centavos: tipoFinal === "venda" && paraCentavos(preco) > 0 ? paraCentavos(preco) : null,
           estilo,
         })
         .eq("id", g.id);
-      if (senha.trim()) {
+      if (protegerSenha && senha.trim()) {
         await supabase.rpc("galeria_definir_senha", { p_gallery: g.id, p_senha: senha.trim() });
       }
     }
 
     router.push(`/app/projeto/${proj.id}`);
   }
-
-  const selecao = tipo === "selecao";
 
   return (
     <div
@@ -294,90 +323,57 @@ export default function NovaGaleriaModal({
                   onChange={(e) => setTitulo(e.target.value)}
                 />
 
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="rotulo" htmlFor="ng-cliente">
-                      Cliente (opcional)
-                    </label>
-                    <input
-                      id="ng-cliente"
-                      className="campo"
-                      maxLength={120}
-                      value={cliente}
-                      onChange={(e) => setCliente(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="rotulo" htmlFor="ng-data">
-                      Data do ensaio
-                    </label>
-                    <input
-                      id="ng-data"
-                      className="campo"
-                      type="date"
-                      value={dataEnsaio}
-                      onChange={(e) => setDataEnsaio(e.target.value)}
-                    />
-                  </div>
-                </div>
-
                 <div className="mt-4">
-                  <div className="rotulo">Conteúdo</div>
-                  <Pills
-                    valor={tipoMidia}
-                    aoMudar={setTipoMidia}
-                    opcoes={[
-                      { v: "foto", t: "Foto" },
-                      { v: "video", t: "Vídeo" },
-                      { v: "story", t: "Story" },
-                    ]}
+                  <label className="rotulo" htmlFor="ng-data">
+                    Data do ensaio
+                  </label>
+                  <input
+                    id="ng-data"
+                    className="campo"
+                    type="date"
+                    value={dataEnsaio}
+                    onChange={(e) => setDataEnsaio(e.target.value)}
                   />
                 </div>
 
                 <div className="mt-4">
                   <div className="rotulo">Período de armazenamento</div>
-                  <Pills
+                  <Segmento
                     valor={armazenar}
                     aoMudar={setArmazenar}
                     opcoes={[
-                      { v: "indeterminado", t: "Tempo indeterminado" },
                       { v: "periodo", t: "Especificar período" },
+                      { v: "indeterminado", t: "Tempo indeterminado" },
                     ]}
                   />
                   {armazenar === "periodo" && (
-                    <>
-                      <select
-                        className="campo mt-3 max-w-[220px]"
-                        value={periodo}
-                        onChange={(e) => setPeriodo(e.target.value as Periodo)}
-                      >
-                        {PERIODOS.map((p) => (
-                          <option key={p.v} value={p.v}>
-                            {p.t}
-                          </option>
-                        ))}
-                      </select>
-                      <p className="mt-2 text-sm text-muted">
-                        Depois desse prazo o link para de funcionar para o cliente.
-                      </p>
-                    </>
+                    <select
+                      className="campo mt-3"
+                      value={periodo}
+                      onChange={(e) => setPeriodo(e.target.value as Periodo)}
+                    >
+                      {PERIODOS.map((p) => (
+                        <option key={p.v} value={p.v}>
+                          {p.t}
+                        </option>
+                      ))}
+                    </select>
                   )}
                 </div>
 
                 <div className="mt-2 border-t border-line pt-1">
                   <Chave
                     titulo="Reconhecimento facial"
-                    ajuda="Ajude os clientes a encontrar as próprias fotos pelo rosto."
+                    ajuda="Ajude os clientes a encontrar fotos de uma pessoa específica na galeria. Disponível nos planos Pro e Premium."
                     ligado={false}
                     bloqueado
-                    etiqueta="Em breve"
                   />
                 </div>
               </Bloco>
 
               <Bloco>
                 <label className="rotulo" htmlFor="ng-email">
-                  E-mail do cliente (opcional)
+                  Email do cliente
                 </label>
                 <input
                   id="ng-email"
@@ -389,30 +385,22 @@ export default function NovaGaleriaModal({
                   onChange={(e) => setEmailCliente(e.target.value)}
                 />
                 <p className="mt-2 text-sm text-muted">
-                  Guardamos o contato do cliente junto da galeria.
+                  Um lembrete será enviado para este email um dia antes da exclusão da galeria.
                 </p>
               </Bloco>
 
               <Bloco>
                 <div className="rotulo">Tipo de galeria</div>
-                <Pills
-                  valor={tipo}
-                  aoMudar={setTipo}
+                <Segmento
+                  valor={tipoBase}
+                  aoMudar={setTipoBase}
                   opcoes={[
-                    { v: "entrega", t: "Galeria do cliente" },
-                    { v: "selecao", t: "Seleção de favoritas" },
-                    { v: "venda", t: "Venda de fotos" },
+                    { v: "entrega", t: "Galeria do cliente", icone: IconeFoto },
+                    { v: "venda", t: "Venda de fotos", icone: IconeCarrinho },
                   ]}
                 />
-                <p className="mt-2 text-sm text-muted">
-                  {tipo === "entrega"
-                    ? "O cliente vê e baixa o material pronto."
-                    : tipo === "selecao"
-                      ? "O cliente escolhe as favoritas e envia a seleção para você."
-                      : "O cliente escolhe as fotos que quer comprar e paga por Pix."}
-                </p>
 
-                {tipo === "venda" && (
+                {tipoBase === "venda" && (
                   <div className="mt-4">
                     <label className="rotulo" htmlFor="ng-preco">
                       Preço por foto (R$)
@@ -433,18 +421,18 @@ export default function NovaGaleriaModal({
                   </div>
                 )}
 
-                <div className="mt-2 divide-y divide-line border-t border-line">
+                <div className="mt-3 divide-y divide-line border-t border-line pt-1">
                   <Chave
                     titulo="Permitir download dos arquivos originais"
-                    ajuda="O cliente pode baixar as fotos em alta."
                     ligado={download}
                     aoMudar={setDownload}
                   />
                   <Chave
                     titulo="Adicionar marca d'água"
-                    ajuda="Mostra a marca do estúdio sobre as fotos na galeria."
-                    ligado={marca}
+                    ajuda="Aplicada às fotos. Disponível apenas quando os downloads estão desativados."
+                    ligado={marca && !download}
                     aoMudar={setMarca}
+                    bloqueado={download}
                   />
                 </div>
               </Bloco>
@@ -453,6 +441,10 @@ export default function NovaGaleriaModal({
                 <div className="flex items-center justify-between gap-4">
                   <div className="font-medium">Idioma da galeria</div>
                   <span className="text-sm text-muted">Português (padrão)</span>
+                </div>
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm text-muted">
+                  {IconeGlobo}
+                  Português
                 </div>
               </Bloco>
             </>
@@ -463,9 +455,9 @@ export default function NovaGaleriaModal({
               <Bloco>
                 <Chave
                   titulo="Permitir a seleção de fotos"
-                  ajuda="O cliente adiciona arquivos aos Favoritos para retoque, impressão e outras finalidades."
-                  ligado={selecao}
-                  aoMudar={(v) => setTipo(v ? "selecao" : "entrega")}
+                  ajuda="Os clientes podem adicionar arquivos aos Favoritos para selecionar fotos para retoque, impressão e outras finalidades."
+                  ligado={permitirSelecao}
+                  aoMudar={setPermitirSelecao}
                 />
               </Bloco>
 
@@ -479,21 +471,21 @@ export default function NovaGaleriaModal({
                   maxLength={40}
                   placeholder="Ex.: Seleção de fotos"
                   value={nomeFavoritos}
-                  disabled={!selecao}
+                  disabled={!permitirSelecao}
                   onChange={(e) => setNomeFavoritos(e.target.value)}
                 />
                 <p className="mt-2 text-sm text-muted">
-                  O cliente vê esse nome ao montar a seleção.
+                  Os clientes verão este nome ao criar os Favoritos.
                 </p>
-                <div className={`mt-2 divide-y divide-line border-t border-line ${selecao ? "" : "opacity-40"}`}>
+                <div className={`mt-2 divide-y divide-line border-t border-line ${permitirSelecao ? "" : "opacity-40"}`}>
                   <Chave
                     titulo="Limitar fotos selecionadas"
                     ligado={limitar}
                     aoMudar={setLimitar}
-                    bloqueado={!selecao}
+                    bloqueado={!permitirSelecao}
                   />
-                  {limitar && selecao && (
-                    <div className="py-3.5">
+                  {limitar && permitirSelecao && (
+                    <div className="py-3">
                       <label className="rotulo" htmlFor="ng-limite">
                         Máximo de favoritas
                       </label>
@@ -512,7 +504,7 @@ export default function NovaGaleriaModal({
                     titulo="Permitir comentários nos arquivos"
                     ligado={comentarios}
                     aoMudar={setComentarios}
-                    bloqueado={!selecao}
+                    bloqueado={!permitirSelecao}
                   />
                 </div>
               </Bloco>
@@ -520,14 +512,18 @@ export default function NovaGaleriaModal({
               <Bloco>
                 <div className="flex items-center justify-between gap-4">
                   <div className="font-medium">Nome do cliente</div>
-                  <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[0.7rem] text-muted">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-panel-2 px-2 py-0.5 text-[0.7rem] text-muted">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <rect x="5" y="11" width="14" height="10" rx="2" />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
                     Obrigatório
                   </span>
                 </div>
                 <div className="mt-1 divide-y divide-line border-t border-line">
                   <Chave
-                    titulo="Solicitar e-mail"
-                    ajuda="O cliente recebe um e-mail com o link da galeria."
+                    titulo="Solicitar email"
+                    ajuda="Os clientes receberão um email com um link para os Favoritos."
                     ligado={pedirEmail}
                     aoMudar={setPedirEmail}
                   />
@@ -543,7 +539,7 @@ export default function NovaGaleriaModal({
                   />
                 </div>
                 <p className="mt-3 text-sm text-muted">
-                  O nome do cliente é sempre pedido. Ative os campos extras se precisar de mais dados.
+                  O nome do cliente é obrigatório. Ative campos adicionais se precisar de mais informações do cliente.
                 </p>
               </Bloco>
             </>
@@ -551,11 +547,7 @@ export default function NovaGaleriaModal({
 
           {aba === "avaliacoes" && (
             <Bloco>
-              <Chave
-                titulo="Permitir avaliações"
-                ligado={avaliacoes}
-                aoMudar={setAvaliacoes}
-              />
+              <Chave titulo="Permitir avaliações" ligado={avaliacoes} aoMudar={setAvaliacoes} />
               <div className={avaliacoes ? "" : "opacity-40"}>
                 <label className="rotulo mt-2" htmlFor="ng-avmsg">
                   Mensagem da avaliação
@@ -565,7 +557,7 @@ export default function NovaGaleriaModal({
                   className="campo"
                   rows={4}
                   maxLength={400}
-                  placeholder="Escreva o pedido de avaliação"
+                  placeholder="Escreva sua avaliação"
                   value={avaliacaoMsg}
                   disabled={!avaliacoes}
                   onChange={(e) => setAvaliacaoMsg(e.target.value)}
@@ -602,45 +594,42 @@ export default function NovaGaleriaModal({
                   aoMudar={setMostrarNomeCapa}
                 />
               </div>
-              <p className="mt-3 text-sm text-muted">
-                Seu WhatsApp e Instagram aparecem no rodapé da galeria a partir do seu perfil em Ajustes.
-              </p>
             </Bloco>
           )}
 
           {aba === "privacidade" && (
             <Bloco>
-              <label className="rotulo" htmlFor="ng-senha">
-                Proteger com senha
-              </label>
-              <input
-                id="ng-senha"
-                className="campo max-w-[320px]"
-                type="text"
-                autoComplete="off"
-                maxLength={60}
-                placeholder="Deixe vazio para galeria aberta"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
+              <Chave
+                titulo="Proteger com senha"
+                ligado={protegerSenha}
+                aoMudar={setProtegerSenha}
               />
+              {protegerSenha && (
+                <input
+                  className="campo mt-1 max-w-[320px]"
+                  type="text"
+                  autoComplete="off"
+                  maxLength={60}
+                  placeholder="Defina uma senha"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                />
+              )}
               <p className="mt-2 text-sm text-muted">
-                Com senha, só quem tiver o código abre a galeria. Anote antes de criar: por segurança
-                ela não aparece depois.
+                Os visitantes precisam de uma senha para ver a galeria. Com o acesso por senha, as
+                pastas ocultas e os Favoritos salvos ficam disponíveis.
               </p>
             </Bloco>
           )}
         </div>
 
         {/* Rodapé */}
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 md:px-7">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-5 py-4 md:px-7">
           {erro && (
-            <p className="w-full text-sm text-red-700 md:w-auto md:flex-1" role="alert">
+            <p className="w-full text-sm text-red-700 md:flex-1" role="alert">
               {erro}
             </p>
           )}
-          <p className="hidden text-xs text-muted md:block md:flex-1">
-            Você pode mudar tudo isso depois, nos ajustes da galeria.
-          </p>
           <button type="button" className="botao claro" disabled={ocupado} onClick={aoFechar}>
             Cancelar
           </button>
