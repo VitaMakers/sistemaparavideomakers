@@ -75,5 +75,12 @@ export default async function Galerias() {
     };
   });
 
-  return <GaleriasLista tenantId={estudio.id} projetos={lista} naLixeira={naLixeira ?? 0} />;
+  return (
+    <GaleriasLista
+      tenantId={estudio.id}
+      projetos={lista}
+      naLixeira={naLixeira ?? 0}
+      temPix={!!estudio.pix_chave}
+    />
+  );
 }

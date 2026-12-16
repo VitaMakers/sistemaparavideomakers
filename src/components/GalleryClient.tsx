@@ -9,6 +9,7 @@ import { dataCurta, linkWhats, reais } from "@/lib/formato";
 import { montarZip, salvarBlob, type ArquivoZip } from "@/lib/zip";
 import { MARCA } from "@/lib/marca";
 import Lightbox from "./Lightbox";
+import Slideshow from "./Slideshow";
 
 export type ItemGaleria = {
   id: string;
@@ -37,11 +38,18 @@ export type DadosGaleria = {
   tipo?: "entrega" | "selecao" | "venda";
   cliente?: string | null;
   mensagem?: string | null;
+  musica?: string | null;
   download?: boolean;
   marca?: boolean;
   limite?: number | null;
   preco?: number | null;
-  estilo?: { capa?: string; grade?: string; fundo?: string };
+  estilo?: {
+    capa?: string;
+    grade?: string;
+    fundo?: string;
+    mostrar_compartilhar?: boolean;
+    mostrar_nome_capa?: boolean;
+  };
   pedir_email?: boolean;
   avaliacoes?: boolean;
   expira_em?: string | null;
@@ -119,8 +127,10 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const [pasta, setPasta] = useState<string | null>(null);
   const [soFavoritas, setSoFavoritas] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
+  const [apresentar, setApresentar] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [baixando, setBaixando] = useState<string | null>(null);
+  const [qualidade, setQualidade] = useState<"alta" | "web">("alta");
   const [janela, setJanela] = useState<null | "identificar" | "enviar" | "comprar">(null);
   const [quem, setQuem] = useState({ nome: "", email: "", whatsapp: "" });
   const [enviando, setEnviando] = useState(false);
@@ -196,7 +206,21 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const venda = dados.tipo === "venda";
   const podeBaixar = !!dados.download;
   const total = favoritos.size;
-  const marca = dados.marca && !podeBaixar ? dados.estudio : null;
+  // Marca d'água: usa o logo do estúdio quando houver; senão, o nome em texto.
+  const marcaAtiva = !!dados.marca && !podeBaixar;
+  const marcaLogo = marcaAtiva && dados.logo ? urlMidia(dados.logo) : null;
+  const marca = marcaAtiva && !dados.logo ? dados.estudio : null;
+
+  // Download na resolução escolhida: "alta" = arquivo original; "web" = versão
+  // reduzida (a mesma da visualização), boa para redes sociais. Só vale para fotos.
+  const nomeWeb = (nome: string) => nome.replace(/\.[^.]+$/, "") + "-web.jpg";
+  const alvoBaixar = useCallback(
+    (item: ItemGaleria): { chave: string | null; nome: string } =>
+      qualidade === "web" && item.tipo === "image"
+        ? { chave: item.ver, nome: nomeWeb(item.nome) }
+        : { chave: item.orig, nome: item.nome },
+    [qualidade],
+  );
 
   const favoritar = useCallback(
     async (id: string) => {
@@ -255,25 +279,28 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
 
   const baixarUm = useCallback(
     async (item: ItemGaleria) => {
-      if (!item.orig) return;
-      setBaixando(`Baixando ${item.nome}…`);
+      const { chave, nome } = alvoBaixar(item);
+      if (!chave) return;
+      setBaixando(`Baixando ${nome}…`);
       try {
-        const r = await fetch(urlMidia(item.orig));
+        const r = await fetch(urlMidia(chave));
         if (!r.ok) throw new Error();
-        salvarBlob(await r.blob(), item.nome);
+        salvarBlob(await r.blob(), nome);
       } catch {
         avisar("Não deu para baixar. Tente de novo.");
       }
       setBaixando(null);
     },
-    [avisar],
+    [avisar, alvoBaixar],
   );
 
   // Baixa vários arquivos em .zip. Galerias grandes saem em partes de ~400 MB
   // para não travar o navegador.
   const baixarVarios = useCallback(
     async (lista: ItemGaleria[], nomeBase: string) => {
-      const alvo = lista.filter((i) => i.orig);
+      const alvo = lista
+        .map((i) => alvoBaixar(i))
+        .filter((a): a is { chave: string; nome: string } => !!a.chave);
       if (!alvo.length) return;
       const LIMITE = 400 * 1024 * 1024;
       let lote: ArquivoZip[] = [];
@@ -291,7 +318,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       for (let n = 0; n < alvo.length; n++) {
         setBaixando(`Preparando ${n + 1} de ${alvo.length}…`);
         try {
-          const r = await fetch(urlMidia(alvo[n].orig));
+          const r = await fetch(urlMidia(alvo[n].chave));
           if (!r.ok) throw new Error();
           const dadosArq = new Uint8Array(await r.arrayBuffer());
           if (peso + dadosArq.length > LIMITE) fechar(false);
@@ -309,7 +336,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           : "Download pronto.",
       );
     },
-    [avisar],
+    [avisar, alvoBaixar],
   );
 
   const identificar = useCallback(async () => {
@@ -435,7 +462,16 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   }
 
   const capa = dados.estilo?.capa ?? "cheia";
-  const quadrada = dados.estilo?.grade === "quadrada";
+  const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
+  const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
+  const grade = dados.estilo?.grade ?? "mosaico";
+  const quadrada = grade === "quadrada";
+  const classeGrade =
+    grade === "quadrada"
+      ? "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4"
+      : grade === "compacta"
+        ? "columns-3 gap-1.5 sm:columns-4 md:gap-2 lg:columns-6 [&>*]:mb-1.5 md:[&>*]:mb-2"
+        : "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3";
   const rotulos: [string, string] = venda ? ["Quero esta", "Escolhida"] : ["Favoritar", "Favorita"];
 
   return (
@@ -465,7 +501,9 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           <img src={urlMidia(dados.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
           <div className="relative w-full px-6 pb-10 text-white md:px-12 md:pb-14">
-            <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
+            {mostrarNome && (
+              <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
+            )}
             <h1 className="mt-3 max-w-4xl font-head text-5xl leading-[0.95] md:text-8xl">{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-white/85">{dados.cliente}</p>}
           </div>
@@ -473,16 +511,28 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       ) : capa === "lado" && dados.capa ? (
         <header className="grid items-stretch md:grid-cols-2">
           <div className="flex flex-col justify-center px-6 py-14 md:px-12">
-            <div className="olho">{dados.estudio}</div>
+            {mostrarNome && <div className="olho">{dados.estudio}</div>}
             <h1 className="mt-4 font-head text-5xl leading-[0.95] md:text-7xl">{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urlMidia(dados.capa)} alt="" className="h-[60vh] w-full object-cover md:h-[78vh]" />
         </header>
+      ) : capa === "classica" && dados.capa ? (
+        <header className="px-6 pb-4 pt-14 text-center md:pt-20">
+          {mostrarNome && <div className="olho">{dados.estudio}</div>}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={urlMidia(dados.capa)}
+            alt=""
+            className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm"
+          />
+          <h1 className="mx-auto mt-7 max-w-4xl font-head text-4xl leading-[0.98] md:text-6xl">{dados.titulo}</h1>
+          {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
+        </header>
       ) : (
         <header className="px-6 pb-6 pt-16 text-center md:pt-24">
-          <div className="olho">{dados.estudio}</div>
+          {mostrarNome && <div className="olho">{dados.estudio}</div>}
           <h1 className="mx-auto mt-4 max-w-4xl font-head text-5xl leading-[0.95] md:text-7xl">{dados.titulo}</h1>
           {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
         </header>
@@ -542,17 +592,50 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           </nav>
           <div className="flex flex-wrap items-center gap-2">
             {podeBaixar && itens.length > 0 && (
-              <button
-                className="botao claro"
-                disabled={!!baixando}
-                onClick={() => baixarVarios(visiveis, dados.titulo)}
-              >
-                {soFavoritas ? "Baixar favoritas" : "Baixar tudo"}
+              <>
+                <div
+                  className="flex items-center rounded-full border border-line p-0.5 text-xs"
+                  role="group"
+                  aria-label="Qualidade do download"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setQualidade("alta")}
+                    aria-pressed={qualidade === "alta"}
+                    title="Arquivo original, em alta resolução"
+                    className={`rounded-full px-3 py-1.5 transition ${qualidade === "alta" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                  >
+                    Alta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQualidade("web")}
+                    aria-pressed={qualidade === "web"}
+                    title="Versão menor, boa para redes sociais"
+                    className={`rounded-full px-3 py-1.5 transition ${qualidade === "web" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                  >
+                    Web
+                  </button>
+                </div>
+                <button
+                  className="botao claro"
+                  disabled={!!baixando}
+                  onClick={() => baixarVarios(visiveis, dados.titulo)}
+                >
+                  {soFavoritas ? "Baixar favoritas" : "Baixar tudo"}
+                </button>
+              </>
+            )}
+            {itens.some((i) => i.tipo === "image") && (
+              <button className="botao claro" onClick={() => setApresentar(true)}>
+                Apresentação
               </button>
             )}
-            <button className="botao claro" onClick={compartilhar}>
-              Compartilhar
-            </button>
+            {mostrarCompartilhar && (
+              <button className="botao claro" onClick={compartilhar}>
+                Compartilhar
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -568,13 +651,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 : "Esta pasta está vazia."}
           </p>
         ) : (
-          <div
-            className={
-              quadrada
-                ? "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4"
-                : "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3"
-            }
-          >
+          <div className={classeGrade}>
             {visiveis.map((item, i) => {
               const fav = favoritos.has(item.id);
               return (
@@ -617,14 +694,24 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                         className="h-full w-full select-none object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
                     )}
-                    {marca && item.tipo === "image" && (
+                    {(marca || marcaLogo) && item.tipo === "image" && (
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-4"
                       >
-                        <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(16px,2.6vw,34px)] text-white/35 mix-blend-overlay">
-                          {marca}
-                        </span>
+                        {marcaLogo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={marcaLogo}
+                            alt=""
+                            draggable={false}
+                            className="max-h-[55%] max-w-[70%] -rotate-[18deg] select-none object-contain opacity-40"
+                          />
+                        ) : (
+                          <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(16px,2.6vw,34px)] text-white/35 mix-blend-overlay">
+                            {marca}
+                          </span>
+                        )}
                       </span>
                     )}
                   </button>
@@ -829,9 +916,18 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           podeBaixar={podeBaixar}
           aoBaixar={baixarUm}
           marca={marca}
+          marcaLogo={marcaLogo}
           rotuloFavorita={rotulos}
           comentarios={recados}
           aoComentar={comentar}
+        />
+      )}
+
+      {apresentar && (
+        <Slideshow
+          itens={visiveis.length ? visiveis : itens}
+          aoFechar={() => setApresentar(false)}
+          musica={dados.musica}
         />
       )}
     </main>

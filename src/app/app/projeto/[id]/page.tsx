@@ -36,7 +36,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
   const { data: g } = await supabase
     .from("galleries")
     .select(
-      "id, slug, publicada, tipo, senha_hash, download_liberado, marca_dagua, expira_em, mensagem, limite_selecao, preco_foto_centavos, capa_asset_id, estilo, no_portfolio, pedir_email, avaliacoes_ativas, visualizacoes",
+      "id, slug, publicada, tipo, senha_hash, download_liberado, marca_dagua, expira_em, mensagem, limite_selecao, preco_foto_centavos, capa_asset_id, estilo, no_portfolio, pedir_email, avaliacoes_ativas, musica_url, visualizacoes",
     )
     .eq("project_id", id)
     .maybeSingle();

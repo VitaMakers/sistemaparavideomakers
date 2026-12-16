@@ -16,9 +16,14 @@ export type Midia = {
 export type Pasta = { id: string; nome: string };
 
 export type Estilo = {
-  capa?: "cheia" | "lado" | "simples";
-  grade?: "mosaico" | "quadrada";
+  capa?: "cheia" | "lado" | "classica" | "simples";
+  grade?: "mosaico" | "quadrada" | "compacta";
   fundo?: "claro" | "escuro";
+  // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
+  mostrar_compartilhar?: boolean;
+  mostrar_nome_capa?: boolean;
+  nome_favoritos?: string | null;
+  data_ensaio?: string | null;
 };
 
 export type Galeria = {
@@ -38,6 +43,7 @@ export type Galeria = {
   no_portfolio: boolean;
   pedir_email: boolean;
   avaliacoes_ativas: boolean;
+  musica_url: string | null;
   visualizacoes: number;
 };
 

@@ -23,6 +23,7 @@ const PADRAO: Campos = {
   no_portfolio: false,
   pedir_email: false,
   avaliacoes_ativas: true,
+  musica_url: null,
 };
 
 // Data guardada -> valor do campo de data (no fuso do navegador).
@@ -116,6 +117,7 @@ export default function AjustesGaleria({
   const router = useRouter();
   const [f, setF] = useState<Campos>(() => ({ ...PADRAO, ...(galeria ?? {}) }));
   const [mensagem, setMensagem] = useState(galeria?.mensagem ?? "");
+  const [musica, setMusica] = useState(galeria?.musica_url ?? "");
   const [limite, setLimite] = useState(galeria?.limite_selecao ? String(galeria.limite_selecao) : "");
   const [preco, setPreco] = useState(precoTexto(galeria?.preco_foto_centavos ?? null));
   const [senha, setSenha] = useState("");
@@ -391,6 +393,27 @@ export default function AjustesGaleria({
                 if (v !== (f.mensagem ?? null)) gravar({ mensagem: v });
               }}
             />
+
+            <label className="rotulo mt-5" htmlFor="aj-musica">
+              Música da apresentação (opcional)
+            </label>
+            <input
+              id="aj-musica"
+              className="campo"
+              type="url"
+              inputMode="url"
+              placeholder="https://.../sua-musica.mp3"
+              value={musica}
+              onChange={(e) => setMusica(e.target.value)}
+              onBlur={() => {
+                const v = musica.trim() || null;
+                if (v !== (f.musica_url ?? null)) gravar({ musica_url: v });
+              }}
+            />
+            <p className="mt-2 text-sm text-muted">
+              Link de um arquivo de áudio (.mp3) que toca durante a apresentação em tela cheia. Use apenas
+              músicas que você tem direito de usar.
+            </p>
           </div>
         </div>
 
@@ -430,6 +453,7 @@ export default function AjustesGaleria({
                 opcoes={[
                   { v: "cheia", t: "Tela cheia" },
                   { v: "lado", t: "Foto ao lado do título" },
+                  { v: "classica", t: "Clássica (foto centralizada)" },
                   { v: "simples", t: "Só o título" },
                 ]}
               />
@@ -440,6 +464,7 @@ export default function AjustesGaleria({
                 opcoes={[
                   { v: "mosaico", t: "Mosaico" },
                   { v: "quadrada", t: "Quadrada" },
+                  { v: "compacta", t: "Compacta" },
                 ]}
               />
               <Opcoes

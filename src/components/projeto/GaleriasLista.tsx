@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { urlMidia } from "@/lib/midia";
 import { dataCurta } from "@/lib/formato";
 import { apagarProjeto } from "./apagar";
+import NovaGaleriaModal from "./NovaGaleriaModal";
 
 export type ProjetoCartao = {
   id: string;
@@ -34,16 +35,17 @@ export default function GaleriasLista({
   tenantId,
   projetos,
   naLixeira,
+  temPix = false,
 }: {
   tenantId: string;
   projetos: ProjetoCartao[];
   naLixeira: number;
+  temPix?: boolean;
 }) {
   const router = useRouter();
   const [busca, setBusca] = useState("");
   const [verArquivadas, setVerArquivadas] = useState(false);
   const [criando, setCriando] = useState(false);
-  const [nova, setNova] = useState({ titulo: "", cliente: "", tipo: "foto" });
   const [renomeando, setRenomeando] = useState<{ id: string; titulo: string } | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -70,30 +72,6 @@ export default function GaleriasLista({
       valor: ativas.reduce((n, p) => n + p.arquivos, 0).toLocaleString("pt-BR"),
     },
   ];
-
-  async function criar(e: React.FormEvent) {
-    e.preventDefault();
-    const titulo = nova.titulo.trim();
-    if (!titulo) return;
-    setOcupado("criar");
-    setErro(null);
-    const { data, error } = await createClient()
-      .from("projects")
-      .insert({
-        tenant_id: tenantId,
-        titulo,
-        cliente_nome: nova.cliente.trim() || null,
-        tipo: nova.tipo,
-      })
-      .select("id")
-      .single();
-    setOcupado(null);
-    if (error || !data) {
-      setErro("Não foi possível criar a galeria. Tente de novo.");
-      return;
-    }
-    router.push(`/app/projeto/${data.id}`);
-  }
 
   async function salvarNome(e: React.FormEvent) {
     e.preventDefault();
@@ -147,64 +125,6 @@ export default function GaleriasLista({
     </button>
   );
 
-  const formNova = criando && (
-    <form onSubmit={criar} className="quadro mt-8">
-          <div className="font-head text-2xl">Nova galeria</div>
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
-            <div>
-              <label className="rotulo" htmlFor="nova-titulo">
-                Título
-              </label>
-              <input
-                id="nova-titulo"
-                className="campo"
-                autoFocus
-                required
-                maxLength={120}
-                placeholder="Ex.: Casamento, ensaio, evento"
-                value={nova.titulo}
-                onChange={(e) => setNova({ ...nova, titulo: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="rotulo" htmlFor="nova-cliente">
-                Cliente (opcional)
-              </label>
-              <input
-                id="nova-cliente"
-                className="campo"
-                maxLength={120}
-                value={nova.cliente}
-                onChange={(e) => setNova({ ...nova, cliente: e.target.value })}
-              />
-            </div>
-            <div>
-              <label className="rotulo" htmlFor="nova-tipo">
-                Tipo
-              </label>
-              <select
-                id="nova-tipo"
-                className="campo"
-                value={nova.tipo}
-                onChange={(e) => setNova({ ...nova, tipo: e.target.value })}
-              >
-                <option value="foto">Foto</option>
-                <option value="video">Vídeo</option>
-                <option value="story">Story</option>
-              </select>
-            </div>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button className="botao" disabled={ocupado === "criar"}>
-              {ocupado === "criar" ? "Criando…" : "Criar galeria"}
-            </button>
-            <button type="button" className="botao claro" onClick={() => setCriando(false)}>
-              Cancelar
-            </button>
-          </div>
-        </form>
-  );
-
   return (
     <div className="mx-auto max-w-[1280px] px-5 py-8 md:px-10 md:py-12">
       <PageHeader
@@ -213,7 +133,9 @@ export default function GaleriasLista({
         acao={vazio ? undefined : botaoNova}
       />
 
-      {formNova}
+      {criando && (
+        <NovaGaleriaModal tenantId={tenantId} temPix={temPix} aoFechar={() => setCriando(false)} />
+      )}
 
       {erro && (
         <p className="mt-4 text-sm text-red-700" role="alert">
