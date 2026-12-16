@@ -10,6 +10,7 @@ import { montarZip, salvarBlob, type ArquivoZip } from "@/lib/zip";
 import { MARCA } from "@/lib/marca";
 import Lightbox from "./Lightbox";
 import Slideshow from "./Slideshow";
+import { FONTES_GALERIA, type FonteGaleria } from "./projeto/tipos";
 
 export type ItemGaleria = {
   id: string;
@@ -45,8 +46,10 @@ export type DadosGaleria = {
   preco?: number | null;
   estilo?: {
     capa?: string;
+    capa_cel?: string;
     grade?: string;
     fundo?: string;
+    fonte?: string;
     titulo_tam?: string;
     espacamento?: string;
     mostrar_compartilhar?: boolean;
@@ -423,7 +426,16 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   }, [avisar, dados.titulo]);
 
   const escuro = dados.estilo?.fundo === "escuro";
-  const estiloRaiz = escuro ? ESCURO : undefined;
+  const fonteSel =
+    FONTES_GALERIA[(dados.estilo?.fonte ?? "universal") as FonteGaleria] ?? FONTES_GALERIA.universal;
+  const estiloRaiz: React.CSSProperties = {
+    ...(escuro ? ESCURO : {}),
+    // Troca a fonte da galeria sobrescrevendo a variável usada por .font-head.
+    // "universal" é a fonte nativa do app, então não sobrescreve (evita auto-referência).
+    ...(dados.estilo?.fonte && dados.estilo.fonte !== "universal"
+      ? ({ "--font-site": fonteSel.css } as React.CSSProperties)
+      : {}),
+  };
 
   // ---------- Telas de bloqueio ----------
   if (dados.estado === "senha" || dados.estado === "expirada") {
@@ -486,6 +498,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   }
 
   const capa = dados.estilo?.capa ?? "cheia";
+  const capaCel =
+    dados.estilo?.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
   const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
   const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
   const mostrarCartao = dados.estilo?.mostrar_cartao !== false;
@@ -522,6 +536,61 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const classeTitulo = TITULOS[tamTitulo] ?? TITULOS.medio;
   const rotulos: [string, string] = venda ? ["Quero esta", "Escolhida"] : ["Favoritar", "Favorita"];
 
+  // Monta a capa para um estilo dado (reaproveitada no desktop e no celular).
+  function renderCapa(tipo: string) {
+    if (tipo === "cheia" && dados.capa) {
+      return (
+        <header className="relative flex min-h-[72vh] items-end overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={urlMidia(dados.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
+          <div className="relative w-full px-6 pb-10 text-white md:px-12 md:pb-14">
+            {mostrarNome && (
+              <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
+            )}
+            <h1 className={`mt-3 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
+            {dados.cliente && <p className="mt-4 text-lg text-white/85">{dados.cliente}</p>}
+          </div>
+        </header>
+      );
+    }
+    if (tipo === "lado" && dados.capa) {
+      return (
+        <header className="grid items-stretch md:grid-cols-2">
+          <div className="flex flex-col justify-center px-6 py-14 md:px-12">
+            {mostrarNome && <div className="olho">{dados.estudio}</div>}
+            <h1 className={`mt-4 font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
+            {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={urlMidia(dados.capa)} alt="" className="h-[60vh] w-full object-cover md:h-[78vh]" />
+        </header>
+      );
+    }
+    if (tipo === "classica" && dados.capa) {
+      return (
+        <header className="px-6 pb-4 pt-14 text-center md:pt-20">
+          {mostrarNome && <div className="olho">{dados.estudio}</div>}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={urlMidia(dados.capa)}
+            alt=""
+            className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm"
+          />
+          <h1 className={`mx-auto mt-7 max-w-4xl font-head leading-[0.98] ${classeTitulo}`}>{dados.titulo}</h1>
+          {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
+        </header>
+      );
+    }
+    return (
+      <header className="px-6 pb-6 pt-16 text-center md:pt-24">
+        {mostrarNome && <div className="olho">{dados.estudio}</div>}
+        <h1 className={`mx-auto mt-4 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
+        {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
+      </header>
+    );
+  }
+
   return (
     <main
       className="min-h-screen bg-bg text-ink"
@@ -542,49 +611,14 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         </div>
       )}
 
-      {/* ---------- Capa ---------- */}
-      {capa === "cheia" && dados.capa ? (
-        <header className="relative flex min-h-[72vh] items-end overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urlMidia(dados.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
-          <div className="relative w-full px-6 pb-10 text-white md:px-12 md:pb-14">
-            {mostrarNome && (
-              <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
-            )}
-            <h1 className={`mt-3 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
-            {dados.cliente && <p className="mt-4 text-lg text-white/85">{dados.cliente}</p>}
-          </div>
-        </header>
-      ) : capa === "lado" && dados.capa ? (
-        <header className="grid items-stretch md:grid-cols-2">
-          <div className="flex flex-col justify-center px-6 py-14 md:px-12">
-            {mostrarNome && <div className="olho">{dados.estudio}</div>}
-            <h1 className={`mt-4 font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
-            {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urlMidia(dados.capa)} alt="" className="h-[60vh] w-full object-cover md:h-[78vh]" />
-        </header>
-      ) : capa === "classica" && dados.capa ? (
-        <header className="px-6 pb-4 pt-14 text-center md:pt-20">
-          {mostrarNome && <div className="olho">{dados.estudio}</div>}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={urlMidia(dados.capa)}
-            alt=""
-            className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm"
-          />
-          <h1 className={`mx-auto mt-7 max-w-4xl font-head leading-[0.98] ${classeTitulo}`}>{dados.titulo}</h1>
-          {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
-        </header>
-      ) : (
-        <header className="px-6 pb-6 pt-16 text-center md:pt-24">
-          {mostrarNome && <div className="olho">{dados.estudio}</div>}
-          <h1 className={`mx-auto mt-4 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
-          {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
-        </header>
+      {fonteSel.link && (
+        // eslint-disable-next-line @next/next/no-page-custom-font
+        <link rel="stylesheet" href={fonteSel.link} />
       )}
+
+      {/* ---------- Capa ---------- */}
+      <div className="hidden md:block">{renderCapa(capa)}</div>
+      <div className="md:hidden">{renderCapa(capaCel)}</div>
 
       {(dados.mensagem || dados.expira_em || venda) && (
         <section className="mx-auto max-w-2xl px-6 pt-10 text-center">

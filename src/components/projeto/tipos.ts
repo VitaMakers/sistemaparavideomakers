@@ -15,10 +15,20 @@ export type Midia = {
 
 export type Pasta = { id: string; nome: string };
 
+export type FonteGaleria =
+  | "elegante"
+  | "universal"
+  | "moderna"
+  | "classica"
+  | "decorativa"
+  | "leve";
+
 export type Estilo = {
   capa?: "cheia" | "lado" | "classica" | "simples";
+  capa_cel?: "cheia" | "classica" | "simples";
   grade?: "mosaico" | "quadrada" | "compacta";
   fundo?: "claro" | "escuro";
+  fonte?: FonteGaleria;
   titulo_tam?: "pequeno" | "medio" | "grande";
   espacamento?: "pequeno" | "medio" | "grande";
   // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
@@ -73,6 +83,58 @@ export type Escolha = {
   mini: string;
   video: boolean;
 };
+
+// Fontes que o fotógrafo pode escolher para a capa/galeria do cliente.
+// `css` é a família aplicada (sobrescreve --font-site na raiz da galeria);
+// `link` é a folha do Google Fonts carregada só quando a fonte é usada.
+export const FONTES_GALERIA: Record<
+  FonteGaleria,
+  { rotulo: string; amostra: string; css: string; link?: string }
+> = {
+  elegante: {
+    rotulo: "Elegante",
+    amostra: "refinement",
+    css: "var(--font-display), Georgia, serif",
+  },
+  universal: {
+    rotulo: "Universal",
+    amostra: "neutral",
+    css: "var(--font-site), ui-sans-serif, system-ui, sans-serif",
+  },
+  moderna: {
+    rotulo: "Moderna",
+    amostra: "minimalistic",
+    css: "'Montserrat', ui-sans-serif, system-ui, sans-serif",
+    link: "https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap",
+  },
+  classica: {
+    rotulo: "Clássica",
+    amostra: "tradition",
+    css: "'Playfair Display', Georgia, serif",
+    link: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap",
+  },
+  decorativa: {
+    rotulo: "Decorativa",
+    amostra: "expressive",
+    css: "'Abril Fatface', Georgia, serif",
+    link: "https://fonts.googleapis.com/css2?family=Abril+Fatface&display=swap",
+  },
+  leve: {
+    rotulo: "Leve",
+    amostra: "friendly",
+    css: "'Josefin Sans', ui-sans-serif, system-ui, sans-serif",
+    link: "https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;500;600&display=swap",
+  },
+};
+
+export const FONTES_ORDEM: FonteGaleria[] = [
+  "elegante",
+  "universal",
+  "moderna",
+  "classica",
+  "decorativa",
+  "leve",
+];
 
 // Endereço da versão pequena de uma mídia, para as grades do painel.
 export function miniatura(m: {
