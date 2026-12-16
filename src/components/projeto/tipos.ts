@@ -16,8 +16,8 @@ export type Midia = {
 export type Pasta = { id: string; nome: string };
 
 export type Estilo = {
-  capa?: "cheia" | "lado" | "simples";
-  grade?: "mosaico" | "quadrada";
+  capa?: "cheia" | "lado" | "classica" | "simples";
+  grade?: "mosaico" | "quadrada" | "compacta";
   fundo?: "claro" | "escuro";
 };
 

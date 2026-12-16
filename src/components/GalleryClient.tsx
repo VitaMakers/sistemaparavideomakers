@@ -456,7 +456,14 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   }
 
   const capa = dados.estilo?.capa ?? "cheia";
-  const quadrada = dados.estilo?.grade === "quadrada";
+  const grade = dados.estilo?.grade ?? "mosaico";
+  const quadrada = grade === "quadrada";
+  const classeGrade =
+    grade === "quadrada"
+      ? "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4"
+      : grade === "compacta"
+        ? "columns-3 gap-1.5 sm:columns-4 md:gap-2 lg:columns-6 [&>*]:mb-1.5 md:[&>*]:mb-2"
+        : "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3";
   const rotulos: [string, string] = venda ? ["Quero esta", "Escolhida"] : ["Favoritar", "Favorita"];
 
   return (
@@ -500,6 +507,18 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urlMidia(dados.capa)} alt="" className="h-[60vh] w-full object-cover md:h-[78vh]" />
+        </header>
+      ) : capa === "classica" && dados.capa ? (
+        <header className="px-6 pb-4 pt-14 text-center md:pt-20">
+          <div className="olho">{dados.estudio}</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={urlMidia(dados.capa)}
+            alt=""
+            className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm"
+          />
+          <h1 className="mx-auto mt-7 max-w-4xl font-head text-4xl leading-[0.98] md:text-6xl">{dados.titulo}</h1>
+          {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
         </header>
       ) : (
         <header className="px-6 pb-6 pt-16 text-center md:pt-24">
@@ -620,13 +639,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 : "Esta pasta está vazia."}
           </p>
         ) : (
-          <div
-            className={
-              quadrada
-                ? "grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4"
-                : "columns-2 gap-2 sm:columns-3 md:gap-3 lg:columns-4 [&>*]:mb-2 md:[&>*]:mb-3"
-            }
-          >
+          <div className={classeGrade}>
             {visiveis.map((item, i) => {
               const fav = favoritos.has(item.id);
               return (

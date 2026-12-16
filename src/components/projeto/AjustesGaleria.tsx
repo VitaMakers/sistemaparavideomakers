@@ -430,6 +430,7 @@ export default function AjustesGaleria({
                 opcoes={[
                   { v: "cheia", t: "Tela cheia" },
                   { v: "lado", t: "Foto ao lado do título" },
+                  { v: "classica", t: "Clássica (foto centralizada)" },
                   { v: "simples", t: "Só o título" },
                 ]}
               />
@@ -440,6 +441,7 @@ export default function AjustesGaleria({
                 opcoes={[
                   { v: "mosaico", t: "Mosaico" },
                   { v: "quadrada", t: "Quadrada" },
+                  { v: "compacta", t: "Compacta" },
                 ]}
               />
               <Opcoes
