@@ -25,6 +25,7 @@ export default function PreviaGaleria({
   const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
   const layoutPc = estilo.grade === "linhas" ? "linhas" : "colunas";
   const densCel = estilo.grade_cel === "grande" ? "grande" : "pequeno";
+  const tituloPos = estilo.titulo_pos === "lateral" ? "lateral" : "centro";
   const tam = estilo.titulo_tam ?? "medio";
   const esp = estilo.espacamento ?? "medio";
   const fonte = FONTES_GALERIA[estilo.fonte ?? "universal"];
@@ -143,12 +144,27 @@ export default function PreviaGaleria({
             <div className="relative h-56 w-full overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.2))" }} />
-              {/* Mesmo alinhamento da galeria real: embaixo, à esquerda */}
-              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4">
-                <Olho sobreFoto />
-                <Titulo sobreFoto />
-              </div>
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    tituloPos === "centro"
+                      ? "rgba(0,0,0,0.35)"
+                      : "linear-gradient(to top, rgba(0,0,0,0.7), rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.2))",
+                }}
+              />
+              {/* Mesmo alinhamento da galeria real */}
+              {tituloPos === "centro" ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
+                  <Olho sobreFoto />
+                  <Titulo sobreFoto />
+                </div>
+              ) : (
+                <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-4">
+                  <Olho sobreFoto />
+                  <Titulo sobreFoto />
+                </div>
+              )}
             </div>
           ) : capa === "lado" && capaUrl ? (
             <div className="grid grid-cols-2">

@@ -120,6 +120,20 @@ function MockMobile({ tipo }: { tipo: "cheia" | "classica" | "simples" }) {
   );
 }
 
+// Posição do título sobre a capa horizontal
+function MockTituloPos({ tipo }: { tipo: "centro" | "lateral" }) {
+  const T = <span className="rounded-sm bg-current px-2 py-0.5 text-[6px] leading-none opacity-90" />;
+  return (
+    <div
+      className={`flex h-full w-full bg-stone-400/70 p-2 text-white ${
+        tipo === "centro" ? "items-center justify-center" : "items-end justify-start"
+      }`}
+    >
+      {T}
+    </div>
+  );
+}
+
 const bar = "rounded-[2px] bg-stone-400/60";
 
 // Layout no computador
@@ -238,6 +252,7 @@ export default function DesignGaleria({
   const fundo = estilo.fundo ?? "claro";
   const fonte = estilo.fonte ?? "universal";
   const tam = estilo.titulo_tam ?? "medio";
+  const tituloPos = estilo.titulo_pos ?? "centro";
   const grade = estilo.grade ?? "colunas";
   const gradeCel = estilo.grade_cel ?? "pequeno";
   const pastasExib = estilo.exibir_pastas ?? "individual";
@@ -419,6 +434,19 @@ export default function DesignGaleria({
                 </Cartao>
               ))}
             </div>
+          </Secao>
+
+          {/* Posição do título (capa horizontal) */}
+          <Secao titulo="Posição do título">
+            <div className="grid max-w-[320px] grid-cols-2 gap-3">
+              <Cartao selecionado={tituloPos === "centro"} aoClicar={() => mudar({ titulo_pos: "centro" })} rotulo="Centro">
+                <MockTituloPos tipo="centro" />
+              </Cartao>
+              <Cartao selecionado={tituloPos === "lateral"} aoClicar={() => mudar({ titulo_pos: "lateral" })} rotulo="Lateral">
+                <MockTituloPos tipo="lateral" />
+              </Cartao>
+            </div>
+            <p className="mt-2 text-xs text-muted">Vale para a capa horizontal (com foto de fundo).</p>
           </Secao>
 
           {/* Layout para computador */}

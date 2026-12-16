@@ -53,6 +53,7 @@ export type DadosGaleria = {
     fundo?: string;
     fonte?: string;
     titulo_tam?: string;
+    titulo_pos?: string;
     espacamento?: string;
     mostrar_compartilhar?: boolean;
     mostrar_cartao?: boolean;
@@ -521,21 +522,37 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     grande: "text-6xl md:text-9xl",
   };
   const classeTitulo = TITULOS[tamTitulo] ?? TITULOS.medio;
+  const tituloPos = dados.estilo?.titulo_pos === "lateral" ? "lateral" : "centro";
   const rotulos: [string, string] = venda ? ["Quero esta", "Escolhida"] : ["Favoritar", "Favorita"];
 
   // Monta a capa para um estilo dado (reaproveitada no desktop e no celular).
   function renderCapa(tipo: string) {
     if (tipo === "cheia" && dados.capa) {
+      const centro = tituloPos === "centro";
       return (
-        <header className="relative flex min-h-[72vh] items-end overflow-hidden">
+        <header
+          className={`relative flex min-h-[72vh] overflow-hidden ${
+            centro ? "items-center justify-center" : "items-end"
+          }`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urlMidia(dados.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
-          <div className="relative w-full px-6 pb-10 text-white md:px-12 md:pb-14">
+          <div
+            className={`absolute inset-0 ${
+              centro ? "bg-black/35" : "bg-gradient-to-t from-black/70 via-black/10 to-black/20"
+            }`}
+          />
+          <div
+            className={`relative w-full px-6 text-white md:px-12 ${
+              centro ? "py-16 text-center" : "pb-10 md:pb-14"
+            }`}
+          >
             {mostrarNome && (
               <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
             )}
-            <h1 className={`mt-3 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
+            <h1 className={`mt-3 font-head leading-[0.95] ${classeTitulo} ${centro ? "mx-auto max-w-5xl" : "max-w-4xl"}`}>
+              {dados.titulo}
+            </h1>
             {dados.cliente && <p className="mt-4 text-lg text-white/85">{dados.cliente}</p>}
           </div>
         </header>
