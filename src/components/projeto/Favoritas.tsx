@@ -52,7 +52,7 @@ export default function Favoritas({
   }
 
   return (
-    <section className="mt-14">
+    <section>
       <h2 className="font-head text-3xl">
         Favoritas dos <span className="fat">clientes.</span>
       </h2>

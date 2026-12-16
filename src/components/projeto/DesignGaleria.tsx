@@ -97,7 +97,7 @@ export default function DesignGaleria({
   }
 
   return (
-    <section className="mt-14">
+    <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-head text-3xl">
           Design e <span className="fat">capa.</span>
