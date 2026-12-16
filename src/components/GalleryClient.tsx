@@ -53,6 +53,7 @@ export type DadosGaleria = {
     avaliacao_msg?: string | null;
     avaliacao_pos_download?: boolean;
     pedir_telefone?: boolean;
+    pedir_infos?: boolean;
     comentarios?: boolean;
   };
   pedir_email?: boolean;
@@ -137,7 +138,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const [baixando, setBaixando] = useState<string | null>(null);
   const [qualidade, setQualidade] = useState<"alta" | "web">("alta");
   const [janela, setJanela] = useState<null | "identificar" | "enviar" | "comprar">(null);
-  const [quem, setQuem] = useState({ nome: "", email: "", whatsapp: "" });
+  const [quem, setQuem] = useState({ nome: "", email: "", whatsapp: "", infos: "" });
   const [enviando, setEnviando] = useState(false);
   const [enviadaEm, setEnviadaEm] = useState<string | null>(null);
 
@@ -172,7 +173,11 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             /* sem armazenamento */
           }
         }
-        if ((d.pedir_email || d.estilo?.pedir_telefone) && !d.dono && !d.visitante?.nome)
+        if (
+          (d.pedir_email || d.estilo?.pedir_telefone || d.estilo?.pedir_infos) &&
+          !d.dono &&
+          !d.visitante?.nome
+        )
           setJanela("identificar");
       }
     },
@@ -364,6 +369,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       p_nome: quem.nome,
       p_email: quem.email,
       p_whatsapp: quem.whatsapp,
+      p_infos: quem.infos,
     });
     return !!data;
   }, [quem, senha, slug, supabase]);
@@ -482,6 +488,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
   const mostrarCartao = dados.estilo?.mostrar_cartao !== false;
   const pedirTel = dados.estilo?.pedir_telefone === true;
+  const pedirInfos = dados.estilo?.pedir_infos === true;
   const comentariosAtivos = dados.estilo?.comentarios !== false;
   const grade = dados.estilo?.grade ?? "mosaico";
   const quadrada = grade === "quadrada";
@@ -907,6 +914,21 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                   onChange={(e) => setQuem({ ...quem, whatsapp: e.target.value })}
                 />
               </div>
+              {pedirInfos && (
+                <div>
+                  <label className="rotulo" htmlFor="q-infos">
+                    Informações adicionais
+                  </label>
+                  <textarea
+                    id="q-infos"
+                    className="campo"
+                    rows={3}
+                    maxLength={500}
+                    value={quem.infos}
+                    onChange={(e) => setQuem({ ...quem, infos: e.target.value })}
+                  />
+                </div>
+              )}
             </div>
             <div className="mt-6 flex justify-end gap-2">
               {janela !== "identificar" && (

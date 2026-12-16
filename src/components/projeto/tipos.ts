@@ -59,6 +59,7 @@ export type Visitante = {
   nome: string | null;
   email: string | null;
   whatsapp: string | null;
+  infos: string | null;
   enviada_em: string | null;
 };
 

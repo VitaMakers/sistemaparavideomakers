@@ -77,7 +77,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
   if (galeria) {
     const { data: vs } = await supabase
       .from("gallery_clients")
-      .select("visitante, nome, email, whatsapp, enviada_em")
+      .select("visitante, nome, email, whatsapp, infos, enviada_em")
       .eq("gallery_id", galeria.id)
       .order("criado_em");
     visitantes = (vs ?? []) as Visitante[];
