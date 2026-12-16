@@ -35,6 +35,8 @@ export type Estilo = {
   fundo?: "claro" | "escuro";
   fonte?: FonteGaleria;
   titulo_tam?: "pequeno" | "medio" | "grande";
+  // Posição do título sobre a capa "cheia": centro ou lateral (embaixo à esquerda).
+  titulo_pos?: "centro" | "lateral";
   espacamento?: "pequeno" | "medio" | "grande";
   // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
   mostrar_compartilhar?: boolean;
