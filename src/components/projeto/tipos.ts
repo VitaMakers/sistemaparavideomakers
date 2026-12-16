@@ -38,6 +38,7 @@ export type Galeria = {
   no_portfolio: boolean;
   pedir_email: boolean;
   avaliacoes_ativas: boolean;
+  musica_url: string | null;
   visualizacoes: number;
 };
 
