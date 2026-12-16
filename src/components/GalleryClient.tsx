@@ -48,7 +48,9 @@ export type DadosGaleria = {
     grade?: string;
     fundo?: string;
     mostrar_compartilhar?: boolean;
+    mostrar_cartao?: boolean;
     mostrar_nome_capa?: boolean;
+    avaliacao_msg?: string | null;
   };
   pedir_email?: boolean;
   avaliacoes?: boolean;
@@ -464,6 +466,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const capa = dados.estilo?.capa ?? "cheia";
   const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
   const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
+  const mostrarCartao = dados.estilo?.mostrar_cartao !== false;
   const grade = dados.estilo?.grade ?? "mosaico";
   const quadrada = grade === "quadrada";
   const classeGrade =
@@ -744,10 +747,18 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       </section>
 
       {dados.avaliacoes && !dados.dono && itens.length > 0 && (
-        <Avaliar slug={slug} senha={senha} estudio={dados.estudio} nomeInicial={quem.nome} />
+        <Avaliar
+          slug={slug}
+          senha={senha}
+          estudio={dados.estudio}
+          nomeInicial={quem.nome}
+          mensagem={dados.estilo?.avaliacao_msg ?? null}
+        />
       )}
 
       <footer className="border-t border-line px-6 py-12 text-center">
+        {mostrarCartao && (
+          <>
         <a href={`/${dados.estudio_slug}`} className="fat text-4xl">
           {dados.estudio}
         </a>
@@ -773,6 +784,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             </a>
           )}
         </div>
+          </>
+        )}
         <p className="mt-8 text-xs text-faint">Galeria feita com {MARCA}</p>
       </footer>
 
@@ -940,11 +953,13 @@ function Avaliar({
   senha,
   estudio,
   nomeInicial,
+  mensagem,
 }: {
   slug: string;
   senha: string | null;
   estudio: string;
   nomeInicial: string;
+  mensagem: string | null;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [nota, setNota] = useState(0);
@@ -972,7 +987,9 @@ function Avaliar({
       <h2 className="text-center font-head text-3xl md:text-4xl">
         Gostou do <span className="fat">resultado?</span>
       </h2>
-      <p className="mt-2 text-center text-muted">Deixe uma avaliação para {estudio}.</p>
+      <p className="mt-2 text-center text-muted">
+        {mensagem?.trim() ? mensagem : `Deixe uma avaliação para ${estudio}.`}
+      </p>
       <form
         className="mt-6 flex flex-col gap-3"
         onSubmit={async (e) => {

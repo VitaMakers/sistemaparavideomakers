@@ -21,9 +21,16 @@ export type Estilo = {
   fundo?: "claro" | "escuro";
   // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
   mostrar_compartilhar?: boolean;
+  mostrar_cartao?: boolean;
   mostrar_nome_capa?: boolean;
   nome_favoritos?: string | null;
   data_ensaio?: string | null;
+  email_cliente?: string | null;
+  comentarios?: boolean;
+  pedir_telefone?: boolean;
+  pedir_infos?: boolean;
+  avaliacao_msg?: string | null;
+  avaliacao_pos_download?: boolean;
 };
 
 export type Galeria = {
