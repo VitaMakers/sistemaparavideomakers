@@ -47,7 +47,11 @@ export default function PreviaGaleria({
             fontSize: tamTitulo * escala,
             color: sobreFoto ? "#fff" : tinta,
             fontWeight: 500,
-            letterSpacing: "-0.03em",
+            // Mesmo tracking do .font-head usado na galeria real.
+            letterSpacing: "-0.045em",
+            // A capa real é grande; fixa o tamanho óptico da Fraunces para a
+            // prévia (pequena) mostrar a mesma forma das letras do site no ar.
+            fontVariationSettings: '"opsz" 144',
           }}
         >
           {titulo || "Título da galeria"}
