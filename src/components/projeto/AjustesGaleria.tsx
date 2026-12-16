@@ -162,7 +162,7 @@ export default function AjustesGaleria({
   }
 
   return (
-    <section className="mt-14">
+    <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-head text-3xl">
           Ajustes da <span className="fat">galeria.</span>

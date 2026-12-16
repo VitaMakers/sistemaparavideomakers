@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { estudioAtual } from "@/lib/estudio";
 import ProjetoCabecalho from "@/components/projeto/ProjetoCabecalho";
+import ProjetoAbas from "@/components/projeto/ProjetoAbas";
 import AjustesGaleria from "@/components/projeto/AjustesGaleria";
 import DesignGaleria from "@/components/projeto/DesignGaleria";
 import Midias from "@/components/projeto/Midias";
@@ -126,34 +127,45 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
         galeria={galeria}
         totalMidias={midias.length}
       />
-      <Midias
-        tenantId={estudio.id}
-        projectId={projeto.id}
-        midias={midias}
-        pastas={pastas}
-        capaId={galeria?.capa_asset_id ?? null}
-      />
-      <Favoritas
-        titulo={projeto.titulo}
-        tipoGaleria={galeria?.tipo ?? "entrega"}
-        visitantes={visitantes}
-        escolhas={escolhas}
-      />
-      <DesignGaleria
-        tenantId={estudio.id}
-        projectId={projeto.id}
-        galeria={galeria}
-        capa={capa}
-        estudio={estudio.nome}
-        titulo={projeto.titulo}
-        cliente={projeto.cliente_nome}
-        thumbs={thumbs}
-      />
-      <AjustesGaleria
-        tenantId={estudio.id}
-        projectId={projeto.id}
-        galeria={galeria}
-        temPix={!!estudio.pix_chave}
+      <ProjetoAbas
+        favoritosCount={escolhas.length}
+        galeria={
+          <Midias
+            tenantId={estudio.id}
+            projectId={projeto.id}
+            midias={midias}
+            pastas={pastas}
+            capaId={galeria?.capa_asset_id ?? null}
+          />
+        }
+        favoritos={
+          <Favoritas
+            titulo={projeto.titulo}
+            tipoGaleria={galeria?.tipo ?? "entrega"}
+            visitantes={visitantes}
+            escolhas={escolhas}
+          />
+        }
+        config={
+          <AjustesGaleria
+            tenantId={estudio.id}
+            projectId={projeto.id}
+            galeria={galeria}
+            temPix={!!estudio.pix_chave}
+          />
+        }
+        design={
+          <DesignGaleria
+            tenantId={estudio.id}
+            projectId={projeto.id}
+            galeria={galeria}
+            capa={capa}
+            estudio={estudio.nome}
+            titulo={projeto.titulo}
+            cliente={projeto.cliente_nome}
+            thumbs={thumbs}
+          />
+        }
       />
     </div>
   );

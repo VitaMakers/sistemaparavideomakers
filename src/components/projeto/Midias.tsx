@@ -202,7 +202,7 @@ export default function Midias({
   const podeCapa = selecionadas.length === 1 && selecionadas[0].tipo === "image";
 
   return (
-    <section className="mt-12">
+    <section>
       <h2 className="font-head text-3xl">
         Fotos e <span className="fat">vídeos.</span>
       </h2>
