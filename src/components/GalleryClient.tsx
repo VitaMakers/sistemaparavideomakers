@@ -9,6 +9,7 @@ import { dataCurta, linkWhats, reais } from "@/lib/formato";
 import { montarZip, salvarBlob, type ArquivoZip } from "@/lib/zip";
 import { MARCA } from "@/lib/marca";
 import Lightbox from "./Lightbox";
+import Slideshow from "./Slideshow";
 
 export type ItemGaleria = {
   id: string;
@@ -37,6 +38,7 @@ export type DadosGaleria = {
   tipo?: "entrega" | "selecao" | "venda";
   cliente?: string | null;
   mensagem?: string | null;
+  musica?: string | null;
   download?: boolean;
   marca?: boolean;
   limite?: number | null;
@@ -119,6 +121,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const [pasta, setPasta] = useState<string | null>(null);
   const [soFavoritas, setSoFavoritas] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
+  const [apresentar, setApresentar] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [baixando, setBaixando] = useState<string | null>(null);
   const [qualidade, setQualidade] = useState<"alta" | "web">("alta");
@@ -594,6 +597,11 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 </button>
               </>
             )}
+            {itens.some((i) => i.tipo === "image") && (
+              <button className="botao claro" onClick={() => setApresentar(true)}>
+                Apresentação
+              </button>
+            )}
             <button className="botao claro" onClick={compartilhar}>
               Compartilhar
             </button>
@@ -887,6 +895,14 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           rotuloFavorita={rotulos}
           comentarios={recados}
           aoComentar={comentar}
+        />
+      )}
+
+      {apresentar && (
+        <Slideshow
+          itens={visiveis.length ? visiveis : itens}
+          aoFechar={() => setApresentar(false)}
+          musica={dados.musica}
         />
       )}
     </main>
