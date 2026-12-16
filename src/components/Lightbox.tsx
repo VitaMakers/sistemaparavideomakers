@@ -15,6 +15,7 @@ export default function Lightbox({
   podeBaixar,
   aoBaixar,
   marca,
+  marcaLogo,
   rotuloFavorita,
   comentarios,
   aoComentar,
@@ -28,6 +29,7 @@ export default function Lightbox({
   podeBaixar: boolean;
   aoBaixar: (item: ItemGaleria) => void;
   marca: string | null;
+  marcaLogo: string | null;
   rotuloFavorita: [string, string];
   comentarios: Record<string, string>;
   aoComentar: (id: string, texto: string) => void;
@@ -136,14 +138,24 @@ export default function Lightbox({
               draggable={false}
               className="max-h-[calc(100vh-170px)] max-w-full select-none rounded-lg object-contain"
             />
-            {marca && (
+            {(marca || marcaLogo) && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-8"
               >
-                <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(28px,7vw,90px)] text-white/30 mix-blend-overlay">
-                  {marca}
-                </span>
+                {marcaLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={marcaLogo}
+                    alt=""
+                    draggable={false}
+                    className="max-h-[55%] max-w-[70%] -rotate-[18deg] select-none object-contain opacity-35"
+                  />
+                ) : (
+                  <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(28px,7vw,90px)] text-white/30 mix-blend-overlay">
+                    {marca}
+                  </span>
+                )}
               </span>
             )}
           </div>

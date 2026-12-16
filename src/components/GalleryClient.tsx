@@ -121,6 +121,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const [aberto, setAberto] = useState<number | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [baixando, setBaixando] = useState<string | null>(null);
+  const [qualidade, setQualidade] = useState<"alta" | "web">("alta");
   const [janela, setJanela] = useState<null | "identificar" | "enviar" | "comprar">(null);
   const [quem, setQuem] = useState({ nome: "", email: "", whatsapp: "" });
   const [enviando, setEnviando] = useState(false);
@@ -196,7 +197,21 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const venda = dados.tipo === "venda";
   const podeBaixar = !!dados.download;
   const total = favoritos.size;
-  const marca = dados.marca && !podeBaixar ? dados.estudio : null;
+  // Marca d'água: usa o logo do estúdio quando houver; senão, o nome em texto.
+  const marcaAtiva = !!dados.marca && !podeBaixar;
+  const marcaLogo = marcaAtiva && dados.logo ? urlMidia(dados.logo) : null;
+  const marca = marcaAtiva && !dados.logo ? dados.estudio : null;
+
+  // Download na resolução escolhida: "alta" = arquivo original; "web" = versão
+  // reduzida (a mesma da visualização), boa para redes sociais. Só vale para fotos.
+  const nomeWeb = (nome: string) => nome.replace(/\.[^.]+$/, "") + "-web.jpg";
+  const alvoBaixar = useCallback(
+    (item: ItemGaleria): { chave: string | null; nome: string } =>
+      qualidade === "web" && item.tipo === "image"
+        ? { chave: item.ver, nome: nomeWeb(item.nome) }
+        : { chave: item.orig, nome: item.nome },
+    [qualidade],
+  );
 
   const favoritar = useCallback(
     async (id: string) => {
@@ -255,25 +270,28 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
 
   const baixarUm = useCallback(
     async (item: ItemGaleria) => {
-      if (!item.orig) return;
-      setBaixando(`Baixando ${item.nome}…`);
+      const { chave, nome } = alvoBaixar(item);
+      if (!chave) return;
+      setBaixando(`Baixando ${nome}…`);
       try {
-        const r = await fetch(urlMidia(item.orig));
+        const r = await fetch(urlMidia(chave));
         if (!r.ok) throw new Error();
-        salvarBlob(await r.blob(), item.nome);
+        salvarBlob(await r.blob(), nome);
       } catch {
         avisar("Não deu para baixar. Tente de novo.");
       }
       setBaixando(null);
     },
-    [avisar],
+    [avisar, alvoBaixar],
   );
 
   // Baixa vários arquivos em .zip. Galerias grandes saem em partes de ~400 MB
   // para não travar o navegador.
   const baixarVarios = useCallback(
     async (lista: ItemGaleria[], nomeBase: string) => {
-      const alvo = lista.filter((i) => i.orig);
+      const alvo = lista
+        .map((i) => alvoBaixar(i))
+        .filter((a): a is { chave: string; nome: string } => !!a.chave);
       if (!alvo.length) return;
       const LIMITE = 400 * 1024 * 1024;
       let lote: ArquivoZip[] = [];
@@ -291,7 +309,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       for (let n = 0; n < alvo.length; n++) {
         setBaixando(`Preparando ${n + 1} de ${alvo.length}…`);
         try {
-          const r = await fetch(urlMidia(alvo[n].orig));
+          const r = await fetch(urlMidia(alvo[n].chave));
           if (!r.ok) throw new Error();
           const dadosArq = new Uint8Array(await r.arrayBuffer());
           if (peso + dadosArq.length > LIMITE) fechar(false);
@@ -309,7 +327,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           : "Download pronto.",
       );
     },
-    [avisar],
+    [avisar, alvoBaixar],
   );
 
   const identificar = useCallback(async () => {
@@ -542,13 +560,39 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           </nav>
           <div className="flex flex-wrap items-center gap-2">
             {podeBaixar && itens.length > 0 && (
-              <button
-                className="botao claro"
-                disabled={!!baixando}
-                onClick={() => baixarVarios(visiveis, dados.titulo)}
-              >
-                {soFavoritas ? "Baixar favoritas" : "Baixar tudo"}
-              </button>
+              <>
+                <div
+                  className="flex items-center rounded-full border border-line p-0.5 text-xs"
+                  role="group"
+                  aria-label="Qualidade do download"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setQualidade("alta")}
+                    aria-pressed={qualidade === "alta"}
+                    title="Arquivo original, em alta resolução"
+                    className={`rounded-full px-3 py-1.5 transition ${qualidade === "alta" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                  >
+                    Alta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQualidade("web")}
+                    aria-pressed={qualidade === "web"}
+                    title="Versão menor, boa para redes sociais"
+                    className={`rounded-full px-3 py-1.5 transition ${qualidade === "web" ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}
+                  >
+                    Web
+                  </button>
+                </div>
+                <button
+                  className="botao claro"
+                  disabled={!!baixando}
+                  onClick={() => baixarVarios(visiveis, dados.titulo)}
+                >
+                  {soFavoritas ? "Baixar favoritas" : "Baixar tudo"}
+                </button>
+              </>
             )}
             <button className="botao claro" onClick={compartilhar}>
               Compartilhar
@@ -617,14 +661,24 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                         className="h-full w-full select-none object-cover transition duration-300 group-hover:scale-[1.02]"
                       />
                     )}
-                    {marca && item.tipo === "image" && (
+                    {(marca || marcaLogo) && item.tipo === "image" && (
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+                        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden p-4"
                       >
-                        <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(16px,2.6vw,34px)] text-white/35 mix-blend-overlay">
-                          {marca}
-                        </span>
+                        {marcaLogo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={marcaLogo}
+                            alt=""
+                            draggable={false}
+                            className="max-h-[55%] max-w-[70%] -rotate-[18deg] select-none object-contain opacity-40"
+                          />
+                        ) : (
+                          <span className="fat -rotate-[18deg] whitespace-nowrap text-[clamp(16px,2.6vw,34px)] text-white/35 mix-blend-overlay">
+                            {marca}
+                          </span>
+                        )}
                       </span>
                     )}
                   </button>
@@ -829,6 +883,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           podeBaixar={podeBaixar}
           aoBaixar={baixarUm}
           marca={marca}
+          marcaLogo={marcaLogo}
           rotuloFavorita={rotulos}
           comentarios={recados}
           aoComentar={comentar}
