@@ -43,7 +43,13 @@ export type DadosGaleria = {
   marca?: boolean;
   limite?: number | null;
   preco?: number | null;
-  estilo?: { capa?: string; grade?: string; fundo?: string };
+  estilo?: {
+    capa?: string;
+    grade?: string;
+    fundo?: string;
+    mostrar_compartilhar?: boolean;
+    mostrar_nome_capa?: boolean;
+  };
   pedir_email?: boolean;
   avaliacoes?: boolean;
   expira_em?: string | null;
@@ -456,6 +462,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   }
 
   const capa = dados.estilo?.capa ?? "cheia";
+  const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
+  const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
   const grade = dados.estilo?.grade ?? "mosaico";
   const quadrada = grade === "quadrada";
   const classeGrade =
@@ -493,7 +501,9 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           <img src={urlMidia(dados.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
           <div className="relative w-full px-6 pb-10 text-white md:px-12 md:pb-14">
-            <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
+            {mostrarNome && (
+              <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
+            )}
             <h1 className="mt-3 max-w-4xl font-head text-5xl leading-[0.95] md:text-8xl">{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-white/85">{dados.cliente}</p>}
           </div>
@@ -501,7 +511,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       ) : capa === "lado" && dados.capa ? (
         <header className="grid items-stretch md:grid-cols-2">
           <div className="flex flex-col justify-center px-6 py-14 md:px-12">
-            <div className="olho">{dados.estudio}</div>
+            {mostrarNome && <div className="olho">{dados.estudio}</div>}
             <h1 className="mt-4 font-head text-5xl leading-[0.95] md:text-7xl">{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
           </div>
@@ -510,7 +520,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         </header>
       ) : capa === "classica" && dados.capa ? (
         <header className="px-6 pb-4 pt-14 text-center md:pt-20">
-          <div className="olho">{dados.estudio}</div>
+          {mostrarNome && <div className="olho">{dados.estudio}</div>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={urlMidia(dados.capa)}
@@ -522,7 +532,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         </header>
       ) : (
         <header className="px-6 pb-6 pt-16 text-center md:pt-24">
-          <div className="olho">{dados.estudio}</div>
+          {mostrarNome && <div className="olho">{dados.estudio}</div>}
           <h1 className="mx-auto mt-4 max-w-4xl font-head text-5xl leading-[0.95] md:text-7xl">{dados.titulo}</h1>
           {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
         </header>
@@ -621,9 +631,11 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 Apresentação
               </button>
             )}
-            <button className="botao claro" onClick={compartilhar}>
-              Compartilhar
-            </button>
+            {mostrarCompartilhar && (
+              <button className="botao claro" onClick={compartilhar}>
+                Compartilhar
+              </button>
+            )}
           </div>
         </div>
       </div>
