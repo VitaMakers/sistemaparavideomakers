@@ -34,8 +34,8 @@ export type Estilo = {
   grade?: "colunas" | "linhas" | "grade" | "cinema";
   // Número de colunas no computador (vale para Colunas e Grade).
   grade_cols?: 2 | 3 | 4;
-  // Densidade no celular: pequeno (2 colunas) ou grande (1 coluna).
-  grade_cel?: "pequeno" | "grande";
+  // Densidade no celular: pequeno (2 colunas), grande (1 coluna) ou contato (3 colunas).
+  grade_cel?: "pequeno" | "grande" | "contato";
   // Como as pastas aparecem: individual (uma por vez), em sequência (uma após a outra)
   // ou capa (cada pasta vira um cartão com foto de capa, que abre ao clicar).
   exibir_pastas?: "individual" | "sequencia" | "capa";
