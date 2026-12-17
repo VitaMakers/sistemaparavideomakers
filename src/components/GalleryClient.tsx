@@ -724,7 +724,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
 
       {fonteSel.link && (
         // eslint-disable-next-line @next/next/no-page-custom-font
-        <link rel="stylesheet" href={fonteSel.link} />
+        <link rel="stylesheet" href={fonteSel.link} precedence="high" />
       )}
 
       {/* ---------- Capa ---------- */}

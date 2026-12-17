@@ -126,7 +126,7 @@ export default function PreviaGaleria({
     <div className="relative">
       {fonte.link && (
         // eslint-disable-next-line @next/next/no-page-custom-font
-        <link rel="stylesheet" href={fonte.link} />
+        <link rel="stylesheet" href={fonte.link} precedence="high" />
       )}
 
       {/* Janela do desktop */}
