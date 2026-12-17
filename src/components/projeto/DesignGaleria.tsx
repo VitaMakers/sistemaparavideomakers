@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { garantirGaleria } from "./galeria";
 import { urlMidia } from "@/lib/midia";
+import { dataCurta } from "@/lib/formato";
 import {
   miniatura,
   FONTES_GALERIA,
@@ -263,6 +264,7 @@ export default function DesignGaleria({
   const fonte = estilo.fonte ?? "universal";
   const tam = estilo.titulo_tam ?? "medio";
   const tituloPos = estilo.titulo_pos ?? "centro";
+  const capaTopoSel = estilo.capa_topo ?? (estilo.mostrar_nome_capa === false ? "nada" : "estudio");
   const grade = estilo.grade ?? "colunas";
   const gradeCel = estilo.grade_cel ?? "pequeno";
   const pastasExib = estilo.exibir_pastas ?? "individual";
@@ -510,6 +512,34 @@ export default function DesignGaleria({
                 </Cartao>
               ))}
             </div>
+          </Secao>
+
+          {/* Topo da capa — o que aparece acima do título */}
+          <Secao titulo="Acima do título">
+            <div className="grid max-w-[460px] grid-cols-3 gap-3">
+              {([
+                ["estudio", "Nome do estúdio", (estudio || "Estúdio").toUpperCase()],
+                ["data", "Data do ensaio", estilo.data_ensaio ? dataCurta(estilo.data_ensaio) || "00/00/0000" : "00/00/0000"],
+                ["nada", "Nada", "—"],
+              ] as const).map(([v, r, amostra]) => (
+                <Cartao key={v} selecionado={capaTopoSel === v} aoClicar={() => mudar({ capa_topo: v })} rotulo={r}>
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-bg px-2 text-center">
+                    <span
+                      className={`text-ink ${v === "estudio" ? "text-[9px] uppercase tracking-[0.2em]" : v === "data" ? "text-[11px]" : "text-lg text-faint"}`}
+                    >
+                      {amostra}
+                    </span>
+                    <span className="font-head text-sm text-ink">Título</span>
+                  </div>
+                </Cartao>
+              ))}
+            </div>
+            {capaTopoSel === "data" && !estilo.data_ensaio && (
+              <p className="mt-2 text-xs text-muted">
+                Defina a <strong className="text-ink">Data do ensaio</strong> nas configurações da galeria para ela
+                aparecer aqui.
+              </p>
+            )}
           </Secao>
 
           {/* Posição do título (capa horizontal) */}
