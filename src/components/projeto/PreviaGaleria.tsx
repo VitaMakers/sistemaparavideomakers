@@ -35,7 +35,8 @@ export default function PreviaGaleria({
       ? estilo.grade
       : "colunas";
   const gradeCols = estilo.grade_cols;
-  const densCel = estilo.grade_cel === "grande" ? "grande" : "pequeno";
+  const densCel =
+    estilo.grade_cel === "grande" ? "grande" : estilo.grade_cel === "contato" ? "contato" : "pequeno";
   const tituloPos = estilo.titulo_pos === "lateral" ? "lateral" : "centro";
   const capaTopo = estilo.capa_topo ?? (estilo.mostrar_nome_capa === false ? "nada" : "estudio");
   const topoEhData = capaTopo === "data";
@@ -311,10 +312,16 @@ export default function PreviaGaleria({
         <div className="rounded-[1.4rem] border-[3px] border-[#1b1a18] bg-[#1b1a18] p-[2px] shadow-xl">
           <div className="aspect-[9/18] overflow-hidden rounded-[1.1rem]" style={{ background: fundo }}>
             <CapaCelular />
-            {/* Grade no celular — reflete o Layout para celular (Pequeno = 2 col, Grande = 1 col) */}
+            {/* Grade no celular — reflete o Layout para celular (1 / 2 / 3 colunas) */}
             {fotos.length > 0 && (
-              <div style={{ columnCount: densCel === "grande" ? 1 : 2, columnGap: 3, padding: 4 }}>
-                {fotos.slice(0, densCel === "grande" ? 3 : 6).map((t, i) => (
+              <div
+                style={{
+                  columnCount: densCel === "grande" ? 1 : densCel === "contato" ? 3 : 2,
+                  columnGap: 3,
+                  padding: 4,
+                }}
+              >
+                {fotos.slice(0, densCel === "grande" ? 3 : densCel === "contato" ? 9 : 6).map((t, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={i}

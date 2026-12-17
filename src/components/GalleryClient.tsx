@@ -530,7 +530,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const layoutPc =
     gradeSel === "linhas" || gradeSel === "grade" || gradeSel === "cinema" ? gradeSel : "colunas";
   const gradeCols = dados.estilo?.grade_cols;
-  const densCel = dados.estilo?.grade_cel === "grande" ? "grande" : "pequeno";
+  const densCel =
+    dados.estilo?.grade_cel === "grande"
+      ? "grande"
+      : dados.estilo?.grade_cel === "contato"
+      ? "contato"
+      : "pequeno";
   const exibirPastas =
     dados.estilo?.exibir_pastas === "sequencia"
       ? "sequencia"
@@ -736,12 +741,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     );
   }
 
-  const rowhCel = densCel === "grande" ? "[--rowh:300px]" : "[--rowh:160px]";
-  const colsCel = densCel === "grande" ? "columns-1" : "columns-2";
+  const rowhCel = densCel === "grande" ? "[--rowh:300px]" : densCel === "contato" ? "[--rowh:110px]" : "[--rowh:160px]";
+  const colsCel = densCel === "grande" ? "columns-1" : densCel === "contato" ? "columns-3" : "columns-2";
   // Nº de colunas escolhido no editor (classes literais p/ o Tailwind incluir no build).
   const COLS_MASONRY: Record<number, string> = { 2: "lg:columns-2", 3: "lg:columns-3", 4: "lg:columns-4" };
   const COLS_GRID: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
-  const gridCelBase = densCel === "grande" ? "grid-cols-1" : "grid-cols-2";
+  const gridCelBase = densCel === "grande" ? "grid-cols-1" : densCel === "contato" ? "grid-cols-3" : "grid-cols-2";
 
   function renderGrade(lista: ItemGaleria[]) {
     if (layoutPc === "linhas") {

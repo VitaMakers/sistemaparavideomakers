@@ -197,19 +197,19 @@ function MockNumCols({ n }: { n: number }) {
 }
 
 // Layout no celular (densidade)
-function MockCelDens({ tipo }: { tipo: "pequeno" | "grande" }) {
+function MockCelDens({ tipo }: { tipo: "pequeno" | "grande" | "contato" }) {
   return (
     <div className="mx-auto flex h-full w-[46%] flex-col gap-1 bg-bg p-1.5">
-      {tipo === "pequeno" ? (
-        <div className="grid flex-1 grid-cols-2 gap-1">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={bar} />
-          ))}
-        </div>
-      ) : (
+      {tipo === "grande" ? (
         <div className="flex flex-1 flex-col gap-1">
           {Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className={`${bar} flex-1`} />
+          ))}
+        </div>
+      ) : (
+        <div className={`grid flex-1 gap-1 ${tipo === "contato" ? "grid-cols-3" : "grid-cols-2"}`}>
+          {Array.from({ length: tipo === "contato" ? 9 : 6 }).map((_, i) => (
+            <div key={i} className={bar} />
           ))}
         </div>
       )}
@@ -639,14 +639,18 @@ export default function DesignGaleria({
 
           {/* Layout para celular */}
           <Secao titulo="Layout para celular">
-            <div className="grid max-w-[320px] grid-cols-2 gap-3">
-              <Cartao selecionado={gradeCel !== "grande"} aoClicar={() => mudar({ grade_cel: "pequeno" })} rotulo="Pequeno">
-                <MockCelDens tipo="pequeno" />
-              </Cartao>
+            <div className="grid max-w-[480px] grid-cols-3 gap-3">
               <Cartao selecionado={gradeCel === "grande"} aoClicar={() => mudar({ grade_cel: "grande" })} rotulo="Grande">
                 <MockCelDens tipo="grande" />
               </Cartao>
+              <Cartao selecionado={gradeCel === "pequeno"} aoClicar={() => mudar({ grade_cel: "pequeno" })} rotulo="Pequeno">
+                <MockCelDens tipo="pequeno" />
+              </Cartao>
+              <Cartao selecionado={gradeCel === "contato"} aoClicar={() => mudar({ grade_cel: "contato" })} rotulo="Contato">
+                <MockCelDens tipo="contato" />
+              </Cartao>
             </div>
+            <p className="mt-2 text-xs text-muted">“Contato” mostra 3 colunas — bom para o cliente varrer muitas fotos rápido.</p>
           </Secao>
 
           {/* Exibição das pastas */}
