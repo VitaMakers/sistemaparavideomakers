@@ -30,7 +30,11 @@ export default function PreviaGaleria({
   const escuro = estilo.fundo === "escuro";
   const capa = estilo.capa ?? "cheia";
   const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
-  const layoutPc = estilo.grade === "linhas" ? "linhas" : "colunas";
+  const layoutPc =
+    estilo.grade === "linhas" || estilo.grade === "grade" || estilo.grade === "cinema"
+      ? estilo.grade
+      : "colunas";
+  const gradeCols = estilo.grade_cols;
   const densCel = estilo.grade_cel === "grande" ? "grande" : "pequeno";
   const tituloPos = estilo.titulo_pos === "lateral" ? "lateral" : "centro";
   const capaTopo = estilo.capa_topo ?? (estilo.mostrar_nome_capa === false ? "nada" : "estudio");
@@ -247,8 +251,37 @@ export default function PreviaGaleria({
                   })}
                   <span aria-hidden style={{ flexGrow: 10, flexBasis: 0 }} />
                 </div>
+              ) : layoutPc === "cinema" ? (
+                <div className="mx-auto flex flex-col" style={{ gap, maxWidth: 260 }}>
+                  {fotos.slice(0, 3).map((t, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={i}
+                      src={t}
+                      alt=""
+                      className="w-full rounded-md object-cover"
+                      style={{ aspectRatio: i === 0 ? "16 / 10" : aspectos[i % aspectos.length] }}
+                    />
+                  ))}
+                </div>
+              ) : layoutPc === "grade" ? (
+                <div
+                  className="grid"
+                  style={{ gridTemplateColumns: `repeat(${gradeCols ?? 3}, 1fr)`, gap }}
+                >
+                  {fotos.map((t, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={i}
+                      src={t}
+                      alt=""
+                      className="w-full rounded-md object-cover"
+                      style={{ aspectRatio: "1 / 1" }}
+                    />
+                  ))}
+                </div>
               ) : (
-                <div style={{ columnCount: 3, columnGap: gap }}>
+                <div style={{ columnCount: gradeCols ?? 3, columnGap: gap }}>
                   {fotos.map((t, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
