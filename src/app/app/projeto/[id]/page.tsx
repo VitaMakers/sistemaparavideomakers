@@ -164,6 +164,7 @@ export default async function ProjectDetail({ params }: { params: Promise<{ id: 
             titulo={projeto.titulo}
             cliente={projeto.cliente_nome}
             thumbs={thumbs}
+            videos={midias.filter((m) => m.tipo === "video")}
           />
         }
       />

@@ -26,6 +26,9 @@ export type FonteGaleria =
 export type Estilo = {
   capa?: "cheia" | "lado" | "classica" | "simples";
   capa_cel?: "cheia" | "classica" | "simples";
+  // Mídia da capa: foto (padrão) ou um vídeo da própria galeria.
+  capa_tipo?: "imagem" | "video";
+  capa_video_id?: string | null;
   // Layout das fotos no computador: colunas (masonry) ou linhas (justificado).
   grade?: "colunas" | "linhas";
   // Densidade no celular: pequeno (2 colunas) ou grande (1 coluna).

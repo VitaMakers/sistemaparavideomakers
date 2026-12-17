@@ -47,6 +47,8 @@ export type DadosGaleria = {
   estilo?: {
     capa?: string;
     capa_cel?: string;
+    capa_tipo?: string;
+    capa_video_id?: string;
     grade?: string;
     grade_cel?: string;
     exibir_pastas?: string;
@@ -503,6 +505,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const capa = dados.estilo?.capa ?? "cheia";
   const capaCel =
     dados.estilo?.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
+  // Capa em vídeo: busca o vídeo escolhido entre os itens da galeria.
+  const capaVid =
+    dados.estilo?.capa_tipo === "video"
+      ? (dados.itens ?? []).find((i) => i.id === dados.estilo?.capa_video_id && i.tipo === "video") ?? null
+      : null;
+  const temCapaFoto = !!dados.capa || !!capaVid;
   const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
   const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
   const mostrarCartao = dados.estilo?.mostrar_cartao !== false;
@@ -525,9 +533,29 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const tituloPos = dados.estilo?.titulo_pos === "lateral" ? "lateral" : "centro";
   const rotulos: [string, string] = venda ? ["Quero esta", "Escolhida"] : ["Favoritar", "Favorita"];
 
+  // Mídia da capa: vídeo (roda sozinho, sem som) ou foto. object-cover se ajusta
+  // ao formato (desktop largo ou celular alto).
+  function MidiaCapa({ className }: { className: string }) {
+    if (capaVid) {
+      return (
+        <video
+          src={urlMidia(capaVid.ver)}
+          poster={urlMidia(capaVid.mini)}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className={className}
+        />
+      );
+    }
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={urlMidia(dados.capa)} alt="" className={className} />;
+  }
+
   // Monta a capa para um estilo dado (reaproveitada no desktop e no celular).
   function renderCapa(tipo: string) {
-    if (tipo === "cheia" && dados.capa) {
+    if (tipo === "cheia" && temCapaFoto) {
       const centro = tituloPos === "centro";
       return (
         <header
@@ -535,8 +563,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             centro ? "items-center justify-center" : "items-end"
           }`}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urlMidia(dados.capa)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <MidiaCapa className="absolute inset-0 h-full w-full object-cover" />
           <div
             className={`absolute inset-0 ${
               centro ? "bg-black/35" : "bg-gradient-to-t from-black/70 via-black/10 to-black/20"
@@ -558,7 +585,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         </header>
       );
     }
-    if (tipo === "lado" && dados.capa) {
+    if (tipo === "lado" && temCapaFoto) {
       return (
         <header className="grid items-stretch md:grid-cols-2">
           <div className="flex flex-col justify-center px-6 py-14 md:px-12">
@@ -566,21 +593,15 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             <h1 className={`mt-4 font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urlMidia(dados.capa)} alt="" className="h-[60vh] w-full object-cover md:h-[78vh]" />
+          <MidiaCapa className="h-[60vh] w-full object-cover md:h-[78vh]" />
         </header>
       );
     }
-    if (tipo === "classica" && dados.capa) {
+    if (tipo === "classica" && temCapaFoto) {
       return (
         <header className="px-6 pb-4 pt-14 text-center md:pt-20">
           {mostrarNome && <div className="olho">{dados.estudio}</div>}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={urlMidia(dados.capa)}
-            alt=""
-            className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm"
-          />
+          <MidiaCapa className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm" />
           <h1 className={`mx-auto mt-7 max-w-4xl font-head leading-[0.98] ${classeTitulo}`}>{dados.titulo}</h1>
           {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
         </header>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { garantirGaleria } from "./galeria";
+import { urlMidia } from "@/lib/midia";
 import {
   miniatura,
   FONTES_GALERIA,
@@ -230,6 +231,7 @@ export default function DesignGaleria({
   titulo,
   cliente,
   thumbs,
+  videos = [],
 }: {
   tenantId: string;
   projectId: string;
@@ -239,6 +241,7 @@ export default function DesignGaleria({
   titulo: string;
   cliente: string | null;
   thumbs: string[];
+  videos?: Midia[];
 }) {
   const router = useRouter();
   const [estilo, setEstilo] = useState<Estilo>(() => galeria?.estilo ?? {});
@@ -246,6 +249,13 @@ export default function DesignGaleria({
   const [estado, setEstado] = useState<{ texto: string; erro?: boolean } | null>(null);
 
   const capaUrl = capa ? miniatura(capa) : thumbs[0] ?? null;
+
+  // Capa em vídeo: escolhe um vídeo da própria galeria.
+  const capaTipo = estilo.capa_tipo === "video" ? "video" : "imagem";
+  const capaVideoId = estilo.capa_video_id ?? null;
+  const videoSel = videos.find((v) => v.id === capaVideoId) ?? videos[0] ?? null;
+  const capaVideoUrl = videoSel ? urlMidia(videoSel.chave_preview ?? videoSel.chave_original) : null;
+  const capaVideoPoster = videoSel ? miniatura(videoSel) : null;
 
   const capaPc = estilo.capa === "lado" ? "lado" : estilo.capa === "simples" ? "simples" : "cheia";
   const capaCel = estilo.capa_cel ?? (capaPc === "lado" ? "classica" : capaPc === "simples" ? "simples" : "cheia");
@@ -320,37 +330,103 @@ export default function DesignGaleria({
         <div className="grid content-start gap-8">
           {/* Capa da galeria */}
           <Secao titulo="Capa da galeria">
-            <div className="flex gap-4">
-              <div className="w-[120px] shrink-0">
-                <div className="aspect-[3/4] overflow-hidden rounded-xl bg-panel-2">
-                  {capaUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={capaUrl} alt="Capa da galeria" className="h-full w-full object-cover" />
+            {/* Escolha do tipo de mídia da capa */}
+            <div
+              className="mb-4 inline-grid overflow-hidden rounded-full border border-line p-1"
+              style={{ gridTemplateColumns: "1fr 1fr" }}
+            >
+              <button
+                type="button"
+                onClick={() => mudar({ capa_tipo: "imagem" })}
+                className={`rounded-full px-5 py-1.5 text-sm transition ${
+                  capaTipo === "imagem" ? "bg-ink text-bg" : "text-muted hover:text-ink"
+                }`}
+              >
+                Imagem
+              </button>
+              <button
+                type="button"
+                onClick={() => mudar({ capa_tipo: "video", capa_video_id: capaVideoId ?? videos[0]?.id ?? null })}
+                className={`rounded-full px-5 py-1.5 text-sm transition ${
+                  capaTipo === "video" ? "bg-ink text-bg" : "text-muted hover:text-ink"
+                }`}
+              >
+                Vídeo
+              </button>
+            </div>
+
+            {capaTipo === "imagem" ? (
+              <div className="flex gap-4">
+                <div className="w-[120px] shrink-0">
+                  <div className="aspect-[3/4] overflow-hidden rounded-xl bg-panel-2">
+                    {capaUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={capaUrl} alt="Capa da galeria" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full items-center justify-center px-3 text-center text-xs text-faint">
+                        Sem foto ainda
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-sm text-muted">
+                  <p>
+                    A capa usa a foto marcada na aba <strong className="text-ink">Galeria</strong>. Para
+                    trocar, abra a Galeria, selecione uma foto e toque em “Usar como capa”.
+                  </p>
+                  {capaId ? (
+                    <button
+                      type="button"
+                      className="mt-2 border-b border-line pb-0.5 text-ink hover:border-ink"
+                      onClick={tirarCapa}
+                    >
+                      Voltar a usar a primeira foto
+                    </button>
                   ) : (
-                    <span className="flex h-full items-center justify-center px-3 text-center text-xs text-faint">
-                      Sem foto ainda
-                    </span>
+                    <p className="mt-2 text-faint">No momento, usando a primeira foto da galeria.</p>
                   )}
                 </div>
               </div>
-              <div className="text-sm text-muted">
-                <p>
-                  A capa usa a foto marcada na aba <strong className="text-ink">Galeria</strong>. Para
-                  trocar, abra a Galeria, selecione uma foto e toque em “Usar como capa”.
+            ) : videos.length > 0 ? (
+              <div>
+                <p className="mb-3 text-sm text-muted">
+                  O vídeo roda sozinho, sem som, e se ajusta ao computador e ao celular.
                 </p>
-                {capaId ? (
-                  <button
-                    type="button"
-                    className="mt-2 border-b border-line pb-0.5 text-ink hover:border-ink"
-                    onClick={tirarCapa}
-                  >
-                    Voltar a usar a primeira foto
-                  </button>
-                ) : (
-                  <p className="mt-2 text-faint">No momento, usando a primeira foto da galeria.</p>
-                )}
+                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                  {videos.map((v) => {
+                    const sel = (capaVideoId ?? videos[0]?.id) === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => mudar({ capa_tipo: "video", capa_video_id: v.id })}
+                        className={`group relative aspect-[3/4] overflow-hidden rounded-xl border-2 bg-panel-2 ${
+                          sel ? "border-ink" : "border-transparent hover:border-faint"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={miniatura(v)} alt={v.nome_arquivo} className="h-full w-full object-cover" />
+                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 pl-0.5 text-[11px] text-white">
+                            ▶
+                          </span>
+                        </span>
+                        {sel && (
+                          <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] text-bg">
+                            ✓
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                Nenhum vídeo nesta galeria ainda. Envie um vídeo na aba{" "}
+                <strong className="text-ink">Galeria</strong> para usar como capa.
+              </div>
+            )}
           </Secao>
 
           {/* Capa no computador */}
@@ -510,6 +586,8 @@ export default function DesignGaleria({
           <PreviaGaleria
             estilo={estilo}
             capaUrl={capaUrl}
+            capaVideoUrl={capaTipo === "video" ? capaVideoUrl : null}
+            capaVideoPoster={capaTipo === "video" ? capaVideoPoster : null}
             titulo={titulo}
             cliente={cliente}
             estudio={estudio}
