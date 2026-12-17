@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { reais, dataCurta } from "@/lib/formato";
-import { catDe, contatoDe, type Lancamento } from "@/lib/financeiro";
+import { catDe, contatoDe, recebidoDe, faltaDe, quitadoDe, type Lancamento } from "@/lib/financeiro";
 import NovoLancamento, { type Categoria, type Contato, type LancamentoEdit } from "./NovoLancamento";
+import RegistrarPagamento from "./RegistrarPagamento";
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -26,17 +27,18 @@ export default function ListaLancamentos({
   const ehReceita = tipo === "receita";
   const [form, setForm] = useState(false);
   const [editar, setEditar] = useState<LancamentoEdit | null>(null);
+  const [pagar, setPagar] = useState<Lancamento | null>(null);
   const [filtro, setFiltro] = useState<"todos" | "aberto" | "pago">("aberto");
   const [ocupado, setOcupado] = useState<string | null>(null);
 
   const visiveis = useMemo(
-    () => itens.filter((l) => (filtro === "todos" ? true : filtro === "pago" ? l.pago : !l.pago)),
+    () => itens.filter((l) => (filtro === "todos" ? true : filtro === "pago" ? quitadoDe(l) : !quitadoDe(l))),
     [itens, filtro],
   );
 
-  const abertos = itens.filter((l) => !l.pago);
-  const totalAberto = abertos.reduce((n, l) => n + l.valor_centavos, 0);
-  const totalPago = itens.filter((l) => l.pago).reduce((n, l) => n + l.valor_centavos, 0);
+  // Em aberto = o que ainda falta; Recebido/Pago = o que já entrou (inclui parciais).
+  const totalAberto = itens.reduce((n, l) => n + faltaDe(l), 0);
+  const totalPago = itens.reduce((n, l) => n + recebidoDe(l), 0);
 
   async function alternarPago(l: Lancamento) {
     setOcupado(l.id);
@@ -124,18 +126,40 @@ export default function ListaLancamentos({
                     </td>
                     <td className="hidden px-4 py-3 text-muted sm:table-cell">{contato?.nome ?? "—"}</td>
                     <td className="px-4 py-3 text-muted">{dataCurta(l.vencimento)}</td>
-                    <td className="px-4 py-3 text-right font-medium" style={{ color: corValor }}>{reais(l.valor_centavos)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="font-medium" style={{ color: corValor }}>{reais(l.valor_centavos)}</div>
+                      {recebidoDe(l) > 0 && !quitadoDe(l) && (
+                        <div className="mt-0.5 text-[0.7rem] text-muted">
+                          {ehReceita ? "recebido" : "pago"} {reais(recebidoDe(l))} · falta {reais(faltaDe(l))}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => alternarPago(l)}
-                          disabled={trav}
-                          className={`rounded-full px-3 py-1 text-xs font-medium ${l.pago ? "bg-[#e4efe8] text-[#2f6a4f]" : "bg-panel-2 text-muted hover:text-ink"}`}
-                        >
-                          {l.pago ? (ehReceita ? "Recebido" : "Pago") : "Marcar " + (ehReceita ? "recebido" : "pago")}
-                        </button>
+                        {(() => {
+                          const quit = quitadoDe(l);
+                          const parcial = !quit && recebidoDe(l) > 0;
+                          const pct = Math.round((recebidoDe(l) / Math.max(1, l.valor_centavos)) * 100);
+                          const cls = quit
+                            ? "bg-[#e4efe8] text-[#2f6a4f]"
+                            : parcial
+                            ? "bg-[#fbf0d9] text-[#9a6a1a]"
+                            : "bg-panel-2 text-muted hover:text-ink";
+                          return (
+                            <button type="button" onClick={() => setPagar(l)} disabled={trav} className={`rounded-full px-3 py-1 text-xs font-medium ${cls}`}>
+                              {quit ? (ehReceita ? "Recebido" : "Pago") : parcial ? `Parcial · ${pct}%` : "Registrar pagamento"}
+                            </button>
+                          );
+                        })()}
                         <div className="flex gap-3 text-xs">
+                          <button
+                            type="button"
+                            className="text-muted hover:text-ink"
+                            onClick={() => alternarPago(l)}
+                            disabled={trav}
+                          >
+                            {quitadoDe(l) ? "Reabrir" : `Marcar ${ehReceita ? "recebido" : "pago"}`}
+                          </button>
                           <button type="button" className="text-muted hover:text-ink" onClick={() => setEditar({
                             id: l.id, descricao: l.descricao, valor_centavos: l.valor_centavos, vencimento: l.vencimento,
                             categoria_id: l.categoria_id, contato_id: l.contato_id, recorrente: l.recorrente, pago: l.pago,
@@ -161,6 +185,15 @@ export default function ListaLancamentos({
           contatos={contatos}
           editar={editar ?? undefined}
           aoFechar={() => { setForm(false); setEditar(null); }}
+        />
+      )}
+
+      {pagar && (
+        <RegistrarPagamento
+          tenantId={tenantId}
+          tipo={tipo}
+          lancamento={{ id: pagar.id, descricao: pagar.descricao, valor_centavos: pagar.valor_centavos, pago: pagar.pago }}
+          aoFechar={() => setPagar(null)}
         />
       )}
     </div>
