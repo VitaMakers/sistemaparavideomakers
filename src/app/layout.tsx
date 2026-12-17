@@ -28,6 +28,11 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
+      <head>
+        {/* Acelera o carregamento das fontes das galerias (Google Fonts) */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
       <body className={`${fraunces.variable} ${dmSans.variable} ${outfit.variable} font-body antialiased`}>
         {children}
       </body>

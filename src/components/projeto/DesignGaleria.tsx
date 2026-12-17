@@ -293,7 +293,7 @@ export default function DesignGaleria({
       {FONTES_ORDEM.map((k) =>
         FONTES_GALERIA[k].link ? (
           // eslint-disable-next-line @next/next/no-page-custom-font
-          <link key={k} rel="stylesheet" href={FONTES_GALERIA[k].link} />
+          <link key={k} rel="stylesheet" href={FONTES_GALERIA[k].link} precedence="high" />
         ) : null,
       )}
 
