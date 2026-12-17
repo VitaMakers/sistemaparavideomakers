@@ -11,6 +11,7 @@ export type Lancamento = {
   tipo: "receita" | "despesa";
   descricao: string;
   valor_centavos: number;
+  recebido_centavos?: number; // soma dos pagamentos parciais (0 se nenhum)
   vencimento: string;
   competencia: string;
   pago: boolean;
@@ -22,9 +23,22 @@ export type Lancamento = {
   contato: ContatoRef | ContatoRef[];
 };
 
+// Colunas lidas em todas as telas do financeiro (inclui o recebido parcial).
+export const SELECT_LANCAMENTO =
+  "id, tipo, descricao, valor_centavos, recebido_centavos, vencimento, competencia, pago, pago_em, recorrente, categoria_id, contato_id, categoria:fin_categorias(nome,grupo,cor), contato:fin_contatos(nome)";
+
 const um = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 export const catDe = (l: Lancamento) => um(l.categoria);
 export const contatoDe = (l: Lancamento) => um(l.contato);
+
+// Quanto já entrou de um lançamento. "Pago" (quitado pelo atalho) conta o valor
+// cheio; caso contrário, a soma dos pagamentos parciais.
+export const recebidoDe = (l: Lancamento) =>
+  l.pago ? l.valor_centavos : Math.min(l.recebido_centavos ?? 0, l.valor_centavos);
+// Quanto ainda falta receber/pagar.
+export const faltaDe = (l: Lancamento) => Math.max(0, l.valor_centavos - recebidoDe(l));
+// Está totalmente quitado?
+export const quitadoDe = (l: Lancamento) => recebidoDe(l) >= l.valor_centavos;
 
 // ---------- período ----------
 export function periodoAtual(): Periodo {
@@ -118,15 +132,19 @@ export function calcularVisaoGeral(janela: Lancamento[], aberto: Lancamento[], p
   const receitas = doMes.filter((l) => l.tipo === "receita");
   const despesas = doMes.filter((l) => l.tipo === "despesa");
 
-  const receitaRecebida = soma(receitas.filter((l) => l.pago));
-  const aReceberLista = receitas.filter((l) => !l.pago);
-  const aReceber = soma(aReceberLista);
+  // Recebido/pago contam os pagamentos parciais; "a receber/pagar" é o que falta.
+  const somaReceb = (l: Lancamento[]) => l.reduce((n, x) => n + recebidoDe(x), 0);
+  const somaFalta = (l: Lancamento[]) => l.reduce((n, x) => n + faltaDe(x), 0);
 
-  const despesaPaga = soma(despesas.filter((l) => l.pago));
-  const despesaFixaPaga = soma(despesas.filter((l) => l.pago && catDe(l)?.grupo === "fixa"));
+  const receitaRecebida = somaReceb(receitas);
+  const aReceberLista = receitas.filter((l) => !quitadoDe(l));
+  const aReceber = somaFalta(aReceberLista);
+
+  const despesaPaga = somaReceb(despesas);
+  const despesaFixaPaga = somaReceb(despesas.filter((l) => catDe(l)?.grupo === "fixa"));
   const despesaVariavelPaga = despesaPaga - despesaFixaPaga;
-  const aPagarLista = despesas.filter((l) => !l.pago);
-  const aPagar = soma(aPagarLista);
+  const aPagarLista = despesas.filter((l) => !quitadoDe(l));
+  const aPagar = somaFalta(aPagarLista);
 
   const lucroRealizado = receitaRecebida - despesaPaga;
   const margem = receitaRecebida > 0 ? Math.round((lucroRealizado / receitaRecebida) * 100) : 0;
@@ -135,14 +153,14 @@ export function calcularVisaoGeral(janela: Lancamento[], aberto: Lancamento[], p
 
   const receitaRecorrente = soma(receitas.filter((l) => l.recorrente));
 
-  const clientes = new Set(receitas.filter((l) => l.pago && l.contato_id).map((l) => l.contato_id));
+  const clientes = new Set(receitas.filter((l) => recebidoDe(l) > 0 && l.contato_id).map((l) => l.contato_id));
   const clientesNoPeriodo = clientes.size;
   const ticketMedio = clientesNoPeriodo > 0 ? Math.round(receitaRecebida / clientesNoPeriodo) : 0;
 
-  // Inadimplência: sobre todas as receitas em aberto, não só as do mês.
-  const totalAberto = soma(aberto);
+  // Inadimplência: sobre o que falta receber de todas as receitas em aberto.
+  const totalAberto = somaFalta(aberto);
   const vencidas = aberto.filter((l) => diasAte(l.vencimento) < 0);
-  const vencidoValor = soma(vencidas);
+  const vencidoValor = somaFalta(vencidas);
   const inadimplenciaPct = totalAberto > 0 ? Math.round((vencidoValor / totalAberto) * 100) : 0;
   const emAbertoQtd = aberto.length;
 
@@ -161,7 +179,7 @@ export function calcularVisaoGeral(janela: Lancamento[], aberto: Lancamento[], p
       rotulo: new Date(pm.ano, pm.mes - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
       atual: i === 0,
       entradas,
-      recebido: soma(doMesM.filter((l) => l.tipo === "receita" && l.pago)),
+      recebido: somaReceb(doMesM.filter((l) => l.tipo === "receita")),
       saidas,
       saldo: entradas - saidas,
     });
@@ -184,8 +202,8 @@ export function calcularVisaoGeral(janela: Lancamento[], aberto: Lancamento[], p
       mapaCat.set(chave, item);
     }
     item.total += l.valor_centavos;
-    if (l.pago) item.pago += l.valor_centavos;
-    else item.aPagar += l.valor_centavos;
+    item.pago += recebidoDe(l);
+    item.aPagar += faltaDe(l);
   }
   for (const item of mapaCat.values()) {
     const g = porGrupo[item.grupo];

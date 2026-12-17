@@ -5,13 +5,11 @@ import {
   fimMes,
   inicioMes,
   parsePeriodo,
+  SELECT_LANCAMENTO as SELECT,
   type Lancamento,
 } from "@/lib/financeiro";
 import FinanceiroVisao from "@/components/financeiro/FinanceiroVisao";
 import type { Categoria, Contato } from "@/components/financeiro/NovoLancamento";
-
-const SELECT =
-  "id, tipo, descricao, valor_centavos, vencimento, competencia, pago, pago_em, recorrente, categoria_id, contato_id, categoria:fin_categorias(nome,grupo,cor), contato:fin_contatos(nome)";
 
 export default async function FinanceiroPage({
   searchParams,

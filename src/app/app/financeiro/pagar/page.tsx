@@ -1,10 +1,7 @@
 import { estudioAtual } from "@/lib/estudio";
-import type { Lancamento } from "@/lib/financeiro";
+import { SELECT_LANCAMENTO as SELECT, type Lancamento } from "@/lib/financeiro";
 import ListaLancamentos from "@/components/financeiro/ListaLancamentos";
 import type { Categoria, Contato } from "@/components/financeiro/NovoLancamento";
-
-const SELECT =
-  "id, tipo, descricao, valor_centavos, vencimento, competencia, pago, pago_em, recorrente, categoria_id, contato_id, categoria:fin_categorias(nome,grupo,cor), contato:fin_contatos(nome)";
 
 export default async function APagar() {
   const { supabase, estudio } = await estudioAtual();
