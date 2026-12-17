@@ -250,6 +250,19 @@ function MockPastas({ tipo }: { tipo: "individual" | "sequencia" }) {
     </div>
   );
 }
+// Pastas como capas (cada pasta vira um cartão com nome)
+function MockPastasCapa() {
+  return (
+    <div className="grid h-full w-full grid-cols-2 gap-1.5 p-2.5">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="relative overflow-hidden rounded bg-stone-400/70">
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent" />
+          <div className="absolute bottom-1 left-1 h-1 w-7 rounded-full bg-white/85" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /* ---------- Editor ---------- */
 
@@ -638,14 +651,20 @@ export default function DesignGaleria({
 
           {/* Exibição das pastas */}
           <Secao titulo="Exibição das pastas">
-            <div className="grid max-w-[320px] grid-cols-2 gap-3">
-              <Cartao selecionado={pastasExib !== "sequencia"} aoClicar={() => mudar({ exibir_pastas: "individual" })} rotulo="Individual">
+            <div className="grid max-w-[480px] grid-cols-2 gap-3 sm:grid-cols-3">
+              <Cartao selecionado={pastasExib === "individual"} aoClicar={() => mudar({ exibir_pastas: "individual" })} rotulo="Individual">
                 <MockPastas tipo="individual" />
               </Cartao>
               <Cartao selecionado={pastasExib === "sequencia"} aoClicar={() => mudar({ exibir_pastas: "sequencia" })} rotulo="Em sequência">
                 <MockPastas tipo="sequencia" />
               </Cartao>
+              <Cartao selecionado={pastasExib === "capa"} aoClicar={() => mudar({ exibir_pastas: "capa" })} rotulo="Capa por pasta">
+                <MockPastasCapa />
+              </Cartao>
             </div>
+            <p className="mt-2 text-xs text-muted">
+              Em “Capa por pasta”, cada pasta aparece como um cartão com foto; o cliente clica para abrir.
+            </p>
           </Secao>
 
           {/* Espaçamento */}

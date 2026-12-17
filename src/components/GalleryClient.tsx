@@ -531,7 +531,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     gradeSel === "linhas" || gradeSel === "grade" || gradeSel === "cinema" ? gradeSel : "colunas";
   const gradeCols = dados.estilo?.grade_cols;
   const densCel = dados.estilo?.grade_cel === "grande" ? "grande" : "pequeno";
-  const exibirPastas = dados.estilo?.exibir_pastas === "sequencia" ? "sequencia" : "individual";
+  const exibirPastas =
+    dados.estilo?.exibir_pastas === "sequencia"
+      ? "sequencia"
+      : dados.estilo?.exibir_pastas === "capa"
+      ? "capa"
+      : "individual";
   const espacamento = dados.estilo?.espacamento ?? "medio";
   const gapPx = espacamento === "pequeno" ? 4 : espacamento === "grande" ? 20 : 12;
   const tamTitulo = dados.estilo?.titulo_tam ?? "medio";
@@ -777,6 +782,57 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
 
   const temPastas = (dados.pastas?.length ?? 0) > 0;
   const emSequencia = exibirPastas === "sequencia" && pasta === null && !soFavoritas && temPastas;
+  // Capa por pasta: na visão geral, cada pasta vira um cartão que abre ao clicar.
+  const emCapasPastas = exibirPastas === "capa" && pasta === null && !soFavoritas && temPastas;
+
+  // Lista de pastas (com "Outras fotos" no fim quando há fotos soltas) que têm ao menos 1 item.
+  function pastasComCapa() {
+    const semPasta = itens.some((i) => i.pasta === null);
+    const base: { id: string | null; nome: string }[] = [
+      ...(dados.pastas ?? []),
+      ...(semPasta ? [{ id: null, nome: "Outras fotos" }] : []),
+    ];
+    return base
+      .map((p) => {
+        const lista = itens.filter((i) => i.pasta === p.id);
+        return { ...p, capa: lista[0] ?? null, qtd: lista.length };
+      })
+      .filter((p) => p.qtd > 0);
+  }
+
+  function renderCapasPastas() {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" style={{ gap: gapPx }}>
+        {pastasComCapa().map((p) => (
+          <button
+            key={p.id ?? "sem-pasta"}
+            onClick={() => setPasta(p.id)}
+            className="group relative block overflow-hidden rounded-xl bg-panel-2 text-left"
+          >
+            <div className="aspect-[4/3] w-full overflow-hidden">
+              {p.capa && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={urlMidia(p.capa.mini)}
+                  alt={p.nome}
+                  loading="lazy"
+                  draggable={false}
+                  className="h-full w-full select-none object-cover transition duration-500 group-hover:scale-[1.04]"
+                />
+              )}
+            </div>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+              <div className="font-head text-xl leading-tight md:text-2xl">{p.nome}</div>
+              <div className="mt-1 text-xs text-white/85">
+                {p.qtd} {p.qtd === 1 ? "foto" : "fotos"}
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <main
@@ -919,6 +975,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 ? "Você ainda não marcou nenhuma. Toque no coração das fotos de que mais gostar."
                 : "Esta pasta está vazia."}
           </p>
+        ) : emCapasPastas ? (
+          renderCapasPastas()
         ) : emSequencia ? (
           <div className="space-y-12">
             {[...(dados.pastas ?? []), { id: null as string | null, nome: "Outras fotos" }].map((p) => {
@@ -933,7 +991,18 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
             })}
           </div>
         ) : (
-          renderGrade(visiveis)
+          <>
+            {/* Em "Capa por pasta", dentro de uma pasta, um atalho para voltar aos cartões. */}
+            {exibirPastas === "capa" && pasta !== null && !soFavoritas && (
+              <button
+                onClick={() => setPasta(null)}
+                className="mb-5 inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-ink"
+              >
+                <span aria-hidden>←</span> Todas as pastas
+              </button>
+            )}
+            {renderGrade(visiveis)}
+          </>
         )}
       </section>
 
