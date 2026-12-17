@@ -3,7 +3,25 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { paraCentavos } from "@/lib/formato";
+import { paraCentavos, reais, dataCurta } from "@/lib/formato";
+
+// Soma `n` meses a uma data ISO, mantendo o dia (ajusta p/ o último dia do mês).
+function somaMeses(iso: string, n: number): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const base = new Date(a, m - 1 + n, 1);
+  const ultimoDia = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+  const dia = String(Math.min(d, ultimoDia)).padStart(2, "0");
+  const mes = String(base.getMonth() + 1).padStart(2, "0");
+  return `${base.getFullYear()}-${mes}-${dia}`;
+}
+
+// Divide `total` centavos em `n` parcelas; a última absorve a sobra de centavos.
+function dividirParcelas(total: number, n: number): number[] {
+  const base = Math.floor(total / n);
+  return Array.from({ length: n }, (_, i) => (i === n - 1 ? total - base * (n - 1) : base));
+}
+
+const OPCOES_PARCELAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 18, 24];
 
 export type Categoria = { id: string; nome: string; tipo: string; grupo: string | null; cor: string };
 export type Contato = { id: string; nome: string; tipo: string };
@@ -53,10 +71,16 @@ export default function NovoLancamento({
   const [recorrente, setRecorrente] = useState(editar?.recorrente ?? false);
   const [pago, setPago] = useState(editar?.pago ?? false);
   const [observacao, setObservacao] = useState(editar?.observacao ?? "");
+  const [parcelas, setParcelas] = useState(1);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
 
   const cats = categorias.filter((c) => c.tipo === tipo);
+  const parcelando = !editar && parcelas > 1;
+  // Prévia da divisão (só p/ mostrar; o cálculo real acontece ao salvar).
+  const centavosPrevia = paraCentavos(valor);
+  const valoresPrevia = parcelando && centavosPrevia > 0 ? dividirParcelas(centavosPrevia, parcelas) : [];
+  const parcelaDesigual = valoresPrevia.length > 1 && valoresPrevia[0] !== valoresPrevia[valoresPrevia.length - 1];
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -84,25 +108,50 @@ export default function NovoLancamento({
       }
     }
 
-    const competencia = `${vencimento.slice(0, 7)}-01`;
-    const campos = {
+    const base = {
       tenant_id: tenantId,
       tipo,
       descricao: descricao.trim(),
-      valor_centavos: centavos,
-      vencimento,
-      competencia,
       categoria_id: categoriaId || null,
       contato_id: contatoId,
-      recorrente,
-      pago,
-      pago_em: pago ? (editar?.pago_em ?? hoje()) : null,
       observacao: observacao.trim() || null,
     };
 
-    const resposta = editar
-      ? await supabase.from("fin_lancamentos").update(campos).eq("id", editar.id)
-      : await supabase.from("fin_lancamentos").insert(campos);
+    let resposta;
+    if (parcelando) {
+      // Divide em N lançamentos mensais (cada parcela em aberto, com seu vencimento).
+      const valores = dividirParcelas(centavos, parcelas);
+      const grupo = crypto.randomUUID();
+      const linhas = valores.map((v, i) => {
+        const venc = somaMeses(vencimento, i);
+        return {
+          ...base,
+          valor_centavos: v,
+          vencimento: venc,
+          competencia: `${venc.slice(0, 7)}-01`,
+          recorrente: false,
+          pago: false,
+          pago_em: null,
+          parcela_grupo: grupo,
+          parcela_num: i + 1,
+          parcela_total: parcelas,
+        };
+      });
+      resposta = await supabase.from("fin_lancamentos").insert(linhas);
+    } else {
+      const campos = {
+        ...base,
+        valor_centavos: centavos,
+        vencimento,
+        competencia: `${vencimento.slice(0, 7)}-01`,
+        recorrente,
+        pago,
+        pago_em: pago ? (editar?.pago_em ?? hoje()) : null,
+      };
+      resposta = editar
+        ? await supabase.from("fin_lancamentos").update(campos).eq("id", editar.id)
+        : await supabase.from("fin_lancamentos").insert(campos);
+    }
     setOcupado(false);
     if (resposta.error) {
       setErro("Não foi possível salvar. Tente de novo.");
@@ -193,29 +242,62 @@ export default function NovoLancamento({
             </div>
           </div>
 
+          {!editar && (
+            <div>
+              <label className="rotulo" htmlFor="l-parc">Parcelar</label>
+              <select
+                id="l-parc"
+                className="campo"
+                value={parcelas}
+                onChange={(e) => setParcelas(Number(e.target.value))}
+              >
+                {OPCOES_PARCELAS.map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "À vista (1x)" : `${n}x`}
+                  </option>
+                ))}
+              </select>
+              {parcelando && (
+                <p className="mt-1.5 text-xs text-muted">
+                  {valoresPrevia.length > 0 ? (
+                    <>
+                      {parcelas}× de <strong className="text-ink">{reais(valoresPrevia[0])}</strong>
+                      {parcelaDesigual && <> · última {reais(valoresPrevia[valoresPrevia.length - 1])}</>}
+                      {" "}· 1ª em {dataCurta(vencimento)}, uma a cada mês.
+                    </>
+                  ) : (
+                    <>Informe o valor total acima para dividir em {parcelas} parcelas.</>
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+
           <div>
             <label className="rotulo" htmlFor="l-obs">Observação (opcional)</label>
             <input id="l-obs" className="campo" maxLength={240} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
           </div>
 
-          <div className="flex flex-wrap gap-5 pt-1">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} />
-              {ehReceita ? "Já recebido" : "Já pago"}
-            </label>
-            {ehReceita && (
+          {!parcelando && (
+            <div className="flex flex-wrap gap-5 pt-1">
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} />
-                Recorrente (todo mês)
+                <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} />
+                {ehReceita ? "Já recebido" : "Já pago"}
               </label>
-            )}
-          </div>
+              {ehReceita && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={recorrente} onChange={(e) => setRecorrente(e.target.checked)} />
+                  Recorrente (todo mês)
+                </label>
+              )}
+            </div>
+          )}
 
           {erro && <p className="text-sm text-[#b3261e]">{erro}</p>}
 
           <div className="mt-2 flex gap-2">
             <button className="botao" disabled={ocupado}>
-              {ocupado ? "Salvando…" : editar ? "Salvar" : "Adicionar"}
+              {ocupado ? "Salvando…" : editar ? "Salvar" : parcelando ? `Adicionar ${parcelas} parcelas` : "Adicionar"}
             </button>
             <button type="button" className="botao claro" onClick={aoFechar}>Cancelar</button>
           </div>

@@ -117,7 +117,14 @@ export default function ListaLancamentos({
                 return (
                   <tr key={l.id} className={`border-t border-line align-top ${trav ? "opacity-50" : ""}`}>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-ink">{l.descricao}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-ink">{l.descricao}</span>
+                        {l.parcela_total && l.parcela_total > 1 && (
+                          <span className="rounded-full bg-panel-2 px-2 py-0.5 text-[0.65rem] font-medium text-muted">
+                            {l.parcela_num}/{l.parcela_total}
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
                         {cat && <span className="h-2 w-2 rounded-full" style={{ background: cat.cor }} />}
                         {cat?.nome ?? "Sem categoria"}

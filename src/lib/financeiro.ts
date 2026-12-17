@@ -19,13 +19,15 @@ export type Lancamento = {
   recorrente: boolean;
   categoria_id: string | null;
   contato_id: string | null;
+  parcela_num?: number | null; // posição da parcela (1, 2, 3…) ou null se à vista
+  parcela_total?: number | null; // total de parcelas do grupo
   categoria: CategoriaRef | CategoriaRef[];
   contato: ContatoRef | ContatoRef[];
 };
 
-// Colunas lidas em todas as telas do financeiro (inclui o recebido parcial).
+// Colunas lidas em todas as telas do financeiro (inclui o recebido parcial e as parcelas).
 export const SELECT_LANCAMENTO =
-  "id, tipo, descricao, valor_centavos, recebido_centavos, vencimento, competencia, pago, pago_em, recorrente, categoria_id, contato_id, categoria:fin_categorias(nome,grupo,cor), contato:fin_contatos(nome)";
+  "id, tipo, descricao, valor_centavos, recebido_centavos, vencimento, competencia, pago, pago_em, recorrente, categoria_id, contato_id, parcela_num, parcela_total, categoria:fin_categorias(nome,grupo,cor), contato:fin_contatos(nome)";
 
 const um = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 export const catDe = (l: Lancamento) => um(l.categoria);
