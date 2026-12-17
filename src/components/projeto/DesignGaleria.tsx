@@ -250,6 +250,30 @@ function MockPastas({ tipo }: { tipo: "individual" | "sequencia" }) {
     </div>
   );
 }
+// Pastas em acordeão (seções que abrem/fecham)
+function MockPastasAcordeao() {
+  return (
+    <div className="flex h-full w-full flex-col gap-1.5 p-3">
+      {/* Seção aberta */}
+      <div className="flex items-center justify-between">
+        <div className="h-2 w-12 rounded-full bg-ink/70" />
+        <div className="h-1.5 w-1.5 rotate-180 text-ink/70">⌄</div>
+      </div>
+      <div className="grid grid-cols-3 gap-1">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className={bar} style={{ aspectRatio: "1" }} />
+        ))}
+      </div>
+      {/* Seções fechadas */}
+      {[0, 1].map((g) => (
+        <div key={g} className="mt-0.5 flex items-center justify-between">
+          <div className="h-2 w-10 rounded-full bg-stone-400/60" />
+          <div className="text-[8px] leading-none text-stone-400/80">⌄</div>
+        </div>
+      ))}
+    </div>
+  );
+}
 // Pastas como capas (cada pasta vira um cartão com nome)
 function MockPastasCapa() {
   return (
@@ -655,7 +679,7 @@ export default function DesignGaleria({
 
           {/* Exibição das pastas */}
           <Secao titulo="Exibição das pastas">
-            <div className="grid max-w-[480px] grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid max-w-[560px] grid-cols-2 gap-3 sm:grid-cols-4">
               <Cartao selecionado={pastasExib === "individual"} aoClicar={() => mudar({ exibir_pastas: "individual" })} rotulo="Individual">
                 <MockPastas tipo="individual" />
               </Cartao>
@@ -665,9 +689,12 @@ export default function DesignGaleria({
               <Cartao selecionado={pastasExib === "capa"} aoClicar={() => mudar({ exibir_pastas: "capa" })} rotulo="Capa por pasta">
                 <MockPastasCapa />
               </Cartao>
+              <Cartao selecionado={pastasExib === "acordeao"} aoClicar={() => mudar({ exibir_pastas: "acordeao" })} rotulo="Acordeão">
+                <MockPastasAcordeao />
+              </Cartao>
             </div>
             <p className="mt-2 text-xs text-muted">
-              Em “Capa por pasta”, cada pasta aparece como um cartão com foto; o cliente clica para abrir.
+              “Capa por pasta” mostra cada pasta como um cartão com foto. “Acordeão” empilha as pastas em seções que o cliente abre e fecha.
             </p>
           </Secao>
 
