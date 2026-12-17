@@ -165,6 +165,36 @@ function MockLinhas() {
     </div>
   );
 }
+// Grade uniforme (quadrados iguais)
+function MockGrade() {
+  return (
+    <div className="grid h-full w-full grid-cols-3 content-center gap-1 p-2">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className={`${bar} aspect-square`} />
+      ))}
+    </div>
+  );
+}
+// Cinema (uma coluna grande)
+function MockCinema() {
+  return (
+    <div className="mx-auto flex h-full w-[62%] flex-col justify-center gap-1 py-2">
+      {["16/9", "16/10"].map((ar, i) => (
+        <div key={i} className={bar} style={{ aspectRatio: ar }} />
+      ))}
+    </div>
+  );
+}
+// Quantidade de colunas (2 / 3 / 4)
+function MockNumCols({ n }: { n: number }) {
+  return (
+    <div className="grid h-full w-full content-center gap-1 p-2" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+      {Array.from({ length: n }).map((_, i) => (
+        <div key={i} className={bar} style={{ aspectRatio: "1 / 2.4" }} />
+      ))}
+    </div>
+  );
+}
 
 // Layout no celular (densidade)
 function MockCelDens({ tipo }: { tipo: "pequeno" | "grande" }) {
@@ -266,6 +296,8 @@ export default function DesignGaleria({
   const tituloPos = estilo.titulo_pos ?? "centro";
   const capaTopoSel = estilo.capa_topo ?? (estilo.mostrar_nome_capa === false ? "nada" : "estudio");
   const grade = estilo.grade ?? "colunas";
+  // Nº de colunas (vale p/ Colunas e Grade). Padrão combina com a galeria publicada.
+  const gradeCols = estilo.grade_cols ?? (grade === "grade" ? 3 : 4);
   const gradeCel = estilo.grade_cel ?? "pequeno";
   const pastasExib = estilo.exibir_pastas ?? "individual";
   const esp = estilo.espacamento ?? "medio";
@@ -557,15 +589,40 @@ export default function DesignGaleria({
 
           {/* Layout para computador */}
           <Secao titulo="Layout para computador">
-            <div className="grid max-w-[320px] grid-cols-2 gap-3">
-              <Cartao selecionado={grade !== "linhas"} aoClicar={() => mudar({ grade: "colunas" })} rotulo="Colunas">
+            <div className="grid max-w-[460px] grid-cols-2 gap-3 sm:grid-cols-4">
+              <Cartao selecionado={grade === "colunas"} aoClicar={() => mudar({ grade: "colunas" })} rotulo="Colunas">
                 <MockColunas />
               </Cartao>
               <Cartao selecionado={grade === "linhas"} aoClicar={() => mudar({ grade: "linhas" })} rotulo="Linhas">
                 <MockLinhas />
               </Cartao>
+              <Cartao selecionado={grade === "grade"} aoClicar={() => mudar({ grade: "grade" })} rotulo="Grade">
+                <MockGrade />
+              </Cartao>
+              <Cartao selecionado={grade === "cinema"} aoClicar={() => mudar({ grade: "cinema" })} rotulo="Cinema">
+                <MockCinema />
+              </Cartao>
             </div>
           </Secao>
+
+          {/* Quantidade de colunas — só para Colunas e Grade */}
+          {(grade === "colunas" || grade === "grade") && (
+            <Secao titulo="Quantidade de colunas">
+              <div className="grid max-w-[360px] grid-cols-3 gap-3">
+                {([2, 3, 4] as const).map((n) => (
+                  <Cartao
+                    key={n}
+                    selecionado={gradeCols === n}
+                    aoClicar={() => mudar({ grade_cols: n })}
+                    rotulo={`${n} colunas`}
+                  >
+                    <MockNumCols n={n} />
+                  </Cartao>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted">No celular, o número de colunas segue o “Layout para celular”.</p>
+            </Secao>
+          )}
 
           {/* Layout para celular */}
           <Secao titulo="Layout para celular">

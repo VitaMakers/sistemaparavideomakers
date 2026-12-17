@@ -29,8 +29,11 @@ export type Estilo = {
   // Mídia da capa: foto (padrão) ou um vídeo da própria galeria.
   capa_tipo?: "imagem" | "video";
   capa_video_id?: string | null;
-  // Layout das fotos no computador: colunas (masonry) ou linhas (justificado).
-  grade?: "colunas" | "linhas";
+  // Layout das fotos no computador:
+  // colunas (masonry) · linhas (justificado) · grade (quadrados iguais) · cinema (uma coluna grande).
+  grade?: "colunas" | "linhas" | "grade" | "cinema";
+  // Número de colunas no computador (vale para Colunas e Grade).
+  grade_cols?: 2 | 3 | 4;
   // Densidade no celular: pequeno (2 colunas) ou grande (1 coluna).
   grade_cel?: "pequeno" | "grande";
   // Como as pastas aparecem: individual (uma por vez) ou em sequência (uma após a outra).

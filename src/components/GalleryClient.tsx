@@ -50,6 +50,7 @@ export type DadosGaleria = {
     capa_tipo?: string;
     capa_video_id?: string;
     grade?: string;
+    grade_cols?: number;
     grade_cel?: string;
     exibir_pastas?: string;
     fundo?: string;
@@ -525,7 +526,10 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const pedirInfos = dados.estilo?.pedir_infos === true;
   const comentariosAtivos = dados.estilo?.comentarios !== false;
   // Layout das fotos (replica os controles do editor)
-  const layoutPc = dados.estilo?.grade === "linhas" ? "linhas" : "colunas";
+  const gradeSel = dados.estilo?.grade;
+  const layoutPc =
+    gradeSel === "linhas" || gradeSel === "grade" || gradeSel === "cinema" ? gradeSel : "colunas";
+  const gradeCols = dados.estilo?.grade_cols;
   const densCel = dados.estilo?.grade_cel === "grande" ? "grande" : "pequeno";
   const exibirPastas = dados.estilo?.exibir_pastas === "sequencia" ? "sequencia" : "individual";
   const espacamento = dados.estilo?.espacamento ?? "medio";
@@ -642,15 +646,22 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   function renderItem(item: ItemGaleria) {
     const fav = favoritos.has(item.id);
     const ar = item.w && item.h ? item.w / item.h : 1;
+    const arCss = item.w && item.h ? `${item.w} / ${item.h}` : undefined;
     const estiloFig: React.CSSProperties =
       layoutPc === "linhas"
         ? { height: "var(--rowh)", flexGrow: ar, flexBasis: `calc(${ar} * var(--rowh))`, marginBottom: 0 }
-        : { aspectRatio: item.w && item.h ? `${item.w} / ${item.h}` : undefined, marginBottom: gapPx };
+        : layoutPc === "grade"
+        ? { marginBottom: 0 } // célula quadrada do grid (aspect-square abaixo)
+        : layoutPc === "cinema"
+        ? { aspectRatio: arCss, marginBottom: 0 } // uma coluna; o espaçamento é o gap do container
+        : { aspectRatio: arCss, marginBottom: gapPx };
     const i = idxDe.get(item.id) ?? 0;
     return (
       <figure
         key={item.id}
-        className={`group relative overflow-hidden rounded-xl bg-panel-2 ${layoutPc === "colunas" ? "break-inside-avoid" : ""}`}
+        className={`group relative overflow-hidden rounded-xl bg-panel-2 ${
+          layoutPc === "colunas" ? "break-inside-avoid" : ""
+        } ${layoutPc === "grade" ? "aspect-square" : ""}`}
         style={estiloFig}
       >
         <button onClick={() => setAberto(i)} aria-label={`Abrir ${item.nome}`} className="block h-full w-full">
@@ -661,7 +672,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
                 muted
                 playsInline
                 preload="metadata"
-                className={`w-full object-cover ${layoutPc === "linhas" ? "h-full" : "min-h-[160px]"}`}
+                className={`w-full object-cover ${layoutPc === "colunas" ? "min-h-[160px]" : "h-full"}`}
               />
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/55 pl-1 text-white">▶</span>
@@ -722,6 +733,10 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
 
   const rowhCel = densCel === "grande" ? "[--rowh:300px]" : "[--rowh:160px]";
   const colsCel = densCel === "grande" ? "columns-1" : "columns-2";
+  // Nº de colunas escolhido no editor (classes literais p/ o Tailwind incluir no build).
+  const COLS_MASONRY: Record<number, string> = { 2: "lg:columns-2", 3: "lg:columns-3", 4: "lg:columns-4" };
+  const COLS_GRID: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
+  const gridCelBase = densCel === "grande" ? "grid-cols-1" : "grid-cols-2";
 
   function renderGrade(lista: ItemGaleria[]) {
     if (layoutPc === "linhas") {
@@ -733,8 +748,28 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
         </div>
       );
     }
+    // Cinema: uma coluna grande, centralizada, com as fotos no formato original.
+    if (layoutPc === "cinema") {
+      return (
+        <div className="mx-auto flex max-w-4xl flex-col" style={{ gap: gapPx }}>
+          {lista.map(renderItem)}
+        </div>
+      );
+    }
+    // Grade uniforme: quadrados iguais num grid.
+    if (layoutPc === "grade") {
+      return (
+        <div
+          className={`grid ${gridCelBase} sm:grid-cols-3 ${COLS_GRID[gradeCols ?? 3]}`}
+          style={{ gap: gapPx }}
+        >
+          {lista.map(renderItem)}
+        </div>
+      );
+    }
+    // Colunas (masonry).
     return (
-      <div className={`${colsCel} sm:columns-3 lg:columns-4`} style={{ columnGap: gapPx }}>
+      <div className={`${colsCel} sm:columns-3 ${COLS_MASONRY[gradeCols ?? 4]}`} style={{ columnGap: gapPx }}>
         {lista.map(renderItem)}
       </div>
     );
