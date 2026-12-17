@@ -8,6 +8,8 @@ import { FONTES_GALERIA, type Estilo } from "./tipos";
 export default function PreviaGaleria({
   estilo,
   capaUrl,
+  capaVideoUrl = null,
+  capaVideoPoster = null,
   titulo,
   cliente,
   estudio,
@@ -15,11 +17,15 @@ export default function PreviaGaleria({
 }: {
   estilo: Estilo;
   capaUrl: string | null;
+  capaVideoUrl?: string | null;
+  capaVideoPoster?: string | null;
   titulo: string;
   cliente: string | null;
   estudio: string;
   thumbs: string[];
 }) {
+  const ehVideo = estilo.capa_tipo === "video" && !!capaVideoUrl;
+  const temCapa = ehVideo || !!capaUrl;
   const escuro = estilo.fundo === "escuro";
   const capa = estilo.capa ?? "cheia";
   const capaCel = estilo.capa_cel ?? (capa === "lado" ? "classica" : capa === "simples" ? "simples" : "cheia");
@@ -87,13 +93,31 @@ export default function PreviaGaleria({
     );
   }
 
+  // Mídia da capa: vídeo (roda sozinho) ou foto, sempre object-cover (se ajusta ao formato).
+  function MidiaCapa({ className }: { className: string }) {
+    if (ehVideo) {
+      return (
+        <video
+          src={capaVideoUrl ?? undefined}
+          poster={capaVideoPoster ?? undefined}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className={className}
+        />
+      );
+    }
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={capaUrl ?? ""} alt="" className={className} />;
+  }
+
   // Capa do celular (dentro do frame do telefone)
   function CapaCelular() {
-    if (capaCel === "cheia" && capaUrl) {
+    if (capaCel === "cheia" && temCapa) {
       return (
         <div className="relative h-full w-full overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <MidiaCapa className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0.05))" }} />
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 p-3">
             <Olho sobreFoto escala={0.85} />
@@ -102,11 +126,10 @@ export default function PreviaGaleria({
         </div>
       );
     }
-    if (capaCel === "classica" && capaUrl) {
+    if (capaCel === "classica" && temCapa) {
       return (
         <div className="flex h-full w-full flex-col" style={{ background: fundo }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={capaUrl} alt="" className="h-1/2 w-full object-cover" />
+          <MidiaCapa className="h-1/2 w-full object-cover" />
           <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-2 text-center">
             <Olho sobreFoto={false} escala={0.85} />
             <Titulo sobreFoto={false} escala={0.85} />
@@ -144,10 +167,9 @@ export default function PreviaGaleria({
 
         <div style={{ color: tinta }}>
           {/* Capa (desktop) */}
-          {capa === "cheia" && capaUrl ? (
+          {capa === "cheia" && temCapa ? (
             <div className="relative h-56 w-full overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={capaUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              <MidiaCapa className="absolute inset-0 h-full w-full object-cover" />
               <div
                 className="absolute inset-0"
                 style={{
@@ -170,14 +192,13 @@ export default function PreviaGaleria({
                 </div>
               )}
             </div>
-          ) : capa === "lado" && capaUrl ? (
+          ) : capa === "lado" && temCapa ? (
             <div className="grid grid-cols-2">
               <div className="flex flex-col justify-center gap-2 p-4">
                 <Olho sobreFoto={false} />
                 <Titulo sobreFoto={false} />
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={capaUrl} alt="" className="h-44 w-full object-cover" />
+              <MidiaCapa className="h-44 w-full object-cover" />
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2 px-4 pb-3 pt-8 text-center">
