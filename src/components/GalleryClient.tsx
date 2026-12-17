@@ -145,6 +145,17 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const [recados, setRecados] = useState<Record<string, string>>({});
   const [pasta, setPasta] = useState<string | null>(null);
   const [soFavoritas, setSoFavoritas] = useState(false);
+  // Acordeão das pastas: começa com a primeira pasta aberta.
+  const [acAbertas, setAcAbertas] = useState<Set<string>>(
+    () => new Set([inicial.pastas?.[0]?.id ?? "sem-pasta"]),
+  );
+  const alternarAc = (chave: string) =>
+    setAcAbertas((prev) => {
+      const n = new Set(prev);
+      if (n.has(chave)) n.delete(chave);
+      else n.add(chave);
+      return n;
+    });
   const [aberto, setAberto] = useState<number | null>(null);
   const [apresentar, setApresentar] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -541,6 +552,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       ? "sequencia"
       : dados.estilo?.exibir_pastas === "capa"
       ? "capa"
+      : dados.estilo?.exibir_pastas === "acordeao"
+      ? "acordeao"
       : "individual";
   const espacamento = dados.estilo?.espacamento ?? "medio";
   const gapPx = espacamento === "pequeno" ? 4 : espacamento === "grande" ? 20 : 12;
@@ -789,6 +802,54 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
   const emSequencia = exibirPastas === "sequencia" && pasta === null && !soFavoritas && temPastas;
   // Capa por pasta: na visão geral, cada pasta vira um cartão que abre ao clicar.
   const emCapasPastas = exibirPastas === "capa" && pasta === null && !soFavoritas && temPastas;
+  // Acordeão: pastas empilhadas, cada uma abre/fecha ao clicar no título.
+  const emAcordeao = exibirPastas === "acordeao" && pasta === null && !soFavoritas && temPastas;
+
+  // Pastas (com "Outras fotos" no fim) que têm ao menos 1 item visível.
+  function pastasComLista() {
+    const semPasta = visiveis.some((i) => i.pasta === null);
+    const base: { id: string | null; nome: string }[] = [
+      ...(dados.pastas ?? []),
+      ...(semPasta ? [{ id: null, nome: "Outras fotos" }] : []),
+    ];
+    return base
+      .map((p) => ({ ...p, lista: visiveis.filter((i) => i.pasta === p.id) }))
+      .filter((p) => p.lista.length > 0);
+  }
+
+  function renderAcordeao() {
+    return (
+      <div className="border-y border-line">
+        {pastasComLista().map((p) => {
+          const chave = p.id ?? "sem-pasta";
+          const aberta = acAbertas.has(chave);
+          return (
+            <div key={chave} className="border-b border-line last:border-b-0">
+              <button
+                onClick={() => alternarAc(chave)}
+                aria-expanded={aberta}
+                className="flex w-full items-center justify-between gap-4 py-5 text-left transition hover:opacity-80"
+              >
+                <span className="font-head text-2xl md:text-3xl">{p.nome}</span>
+                <span className="flex shrink-0 items-center gap-3 text-muted">
+                  <span className="text-sm">
+                    {p.lista.length} {p.lista.length === 1 ? "foto" : "fotos"}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`inline-block text-lg leading-none transition-transform duration-300 ${aberta ? "rotate-180" : ""}`}
+                  >
+                    ⌄
+                  </span>
+                </span>
+              </button>
+              {aberta && <div className="pb-9">{renderGrade(p.lista)}</div>}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   // Lista de pastas (com "Outras fotos" no fim quando há fotos soltas) que têm ao menos 1 item.
   function pastasComCapa() {
@@ -982,6 +1043,8 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
           </p>
         ) : emCapasPastas ? (
           renderCapasPastas()
+        ) : emAcordeao ? (
+          renderAcordeao()
         ) : emSequencia ? (
           <div className="space-y-12">
             {[...(dados.pastas ?? []), { id: null as string | null, nome: "Outras fotos" }].map((p) => {

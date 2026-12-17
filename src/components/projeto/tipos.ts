@@ -36,9 +36,9 @@ export type Estilo = {
   grade_cols?: 2 | 3 | 4;
   // Densidade no celular: pequeno (2 colunas), grande (1 coluna) ou contato (3 colunas).
   grade_cel?: "pequeno" | "grande" | "contato";
-  // Como as pastas aparecem: individual (uma por vez), em sequência (uma após a outra)
-  // ou capa (cada pasta vira um cartão com foto de capa, que abre ao clicar).
-  exibir_pastas?: "individual" | "sequencia" | "capa";
+  // Como as pastas aparecem: individual (uma por vez), em sequência (uma após a outra),
+  // capa (cada pasta vira um cartão com foto) ou acordeão (seções que abrem/fecham).
+  exibir_pastas?: "individual" | "sequencia" | "capa" | "acordeao";
   fundo?: "claro" | "escuro";
   fonte?: FonteGaleria;
   titulo_tam?: "pequeno" | "medio" | "grande";
