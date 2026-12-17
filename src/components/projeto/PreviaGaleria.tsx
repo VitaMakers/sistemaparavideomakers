@@ -1,6 +1,7 @@
 "use client";
 
 import { FONTES_GALERIA, type Estilo } from "./tipos";
+import { dataCurta } from "@/lib/formato";
 
 // Prévia ao vivo da galeria do cliente dentro do editor de design.
 // É uma representação visual (não a galeria real), que reage aos ajustes:
@@ -32,6 +33,10 @@ export default function PreviaGaleria({
   const layoutPc = estilo.grade === "linhas" ? "linhas" : "colunas";
   const densCel = estilo.grade_cel === "grande" ? "grande" : "pequeno";
   const tituloPos = estilo.titulo_pos === "lateral" ? "lateral" : "centro";
+  const capaTopo = estilo.capa_topo ?? (estilo.mostrar_nome_capa === false ? "nada" : "estudio");
+  const topoEhData = capaTopo === "data";
+  const topoTexto =
+    capaTopo === "data" ? dataCurta(estilo.data_ensaio) || null : capaTopo === "estudio" ? estudio || null : null;
   const tam = estilo.titulo_tam ?? "medio";
   const esp = estilo.espacamento ?? "medio";
   const fonte = FONTES_GALERIA[estilo.fonte ?? "universal"];
@@ -78,17 +83,18 @@ export default function PreviaGaleria({
   }
 
   function Olho({ sobreFoto, escala = 1 }: { sobreFoto: boolean; escala?: number }) {
+    if (!topoTexto) return null;
     return (
       <div
         style={{
           fontFamily: fonte.css,
-          fontSize: 8 * escala,
-          letterSpacing: "0.18em",
-          textTransform: "uppercase",
-          color: sobreFoto ? "rgba(255,255,255,0.8)" : suave,
+          fontSize: (topoEhData ? 9 : 8) * escala,
+          letterSpacing: topoEhData ? "0.02em" : "0.18em",
+          textTransform: topoEhData ? "none" : "uppercase",
+          color: sobreFoto ? "rgba(255,255,255,0.85)" : suave,
         }}
       >
-        {estudio}
+        {topoTexto}
       </div>
     );
   }

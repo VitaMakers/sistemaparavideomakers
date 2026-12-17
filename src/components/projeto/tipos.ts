@@ -40,6 +40,8 @@ export type Estilo = {
   titulo_tam?: "pequeno" | "medio" | "grande";
   // Posição do título sobre a capa "cheia": centro ou lateral (embaixo à esquerda).
   titulo_pos?: "centro" | "lateral";
+  // O que aparece em cima do título na capa: nome do estúdio, a data do ensaio ou nada.
+  capa_topo?: "estudio" | "data" | "nada";
   espacamento?: "pequeno" | "medio" | "grande";
   // Ajustes extras guardados no mesmo JSON (sem precisar de colunas novas).
   mostrar_compartilhar?: boolean;

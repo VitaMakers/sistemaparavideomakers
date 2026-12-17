@@ -56,6 +56,8 @@ export type DadosGaleria = {
     fonte?: string;
     titulo_tam?: string;
     titulo_pos?: string;
+    capa_topo?: string;
+    data_ensaio?: string | null;
     espacamento?: string;
     mostrar_compartilhar?: boolean;
     mostrar_cartao?: boolean;
@@ -511,7 +513,12 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       ? (dados.itens ?? []).find((i) => i.id === dados.estilo?.capa_video_id && i.tipo === "video") ?? null
       : null;
   const temCapaFoto = !!dados.capa || !!capaVid;
-  const mostrarNome = dados.estilo?.mostrar_nome_capa !== false;
+  // Topo da capa (acima do título): nome do estúdio, data do ensaio ou nada.
+  const capaTopo =
+    dados.estilo?.capa_topo ?? (dados.estilo?.mostrar_nome_capa === false ? "nada" : "estudio");
+  const topoData = dataCurta(dados.estilo?.data_ensaio);
+  const topoTexto = capaTopo === "data" ? topoData || null : capaTopo === "estudio" ? dados.estudio || null : null;
+  const topoEhData = capaTopo === "data";
   const mostrarCompartilhar = dados.estilo?.mostrar_compartilhar !== false;
   const mostrarCartao = dados.estilo?.mostrar_cartao !== false;
   const pedirTel = dados.estilo?.pedir_telefone === true;
@@ -553,6 +560,21 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     return <img src={urlMidia(dados.capa)} alt="" className={className} />;
   }
 
+  // Linha acima do título (nome do estúdio, data ou nada).
+  function TopoCapa({ sobreFoto }: { sobreFoto?: boolean }) {
+    if (!topoTexto) return null;
+    if (topoEhData) {
+      return (
+        <div className={`text-[13px] tracking-wide ${sobreFoto ? "text-white/85" : "text-muted"}`}>{topoTexto}</div>
+      );
+    }
+    return sobreFoto ? (
+      <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{topoTexto}</div>
+    ) : (
+      <div className="olho">{topoTexto}</div>
+    );
+  }
+
   // Monta a capa para um estilo dado (reaproveitada no desktop e no celular).
   function renderCapa(tipo: string) {
     if (tipo === "cheia" && temCapaFoto) {
@@ -574,9 +596,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
               centro ? "py-16 text-center" : "pb-10 md:pb-14"
             }`}
           >
-            {mostrarNome && (
-              <div className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/80">{dados.estudio}</div>
-            )}
+            <TopoCapa sobreFoto />
             <h1 className={`mt-3 font-head leading-[0.95] ${classeTitulo} ${centro ? "mx-auto max-w-5xl" : "max-w-4xl"}`}>
               {dados.titulo}
             </h1>
@@ -589,7 +609,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
       return (
         <header className="grid items-stretch md:grid-cols-2">
           <div className="flex flex-col justify-center px-6 py-14 md:px-12">
-            {mostrarNome && <div className="olho">{dados.estudio}</div>}
+            <TopoCapa />
             <h1 className={`mt-4 font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
             {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
           </div>
@@ -600,7 +620,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     if (tipo === "classica" && temCapaFoto) {
       return (
         <header className="px-6 pb-4 pt-14 text-center md:pt-20">
-          {mostrarNome && <div className="olho">{dados.estudio}</div>}
+          <TopoCapa />
           <MidiaCapa className="mx-auto mt-6 max-h-[60vh] w-auto max-w-full rounded-xl object-contain shadow-sm" />
           <h1 className={`mx-auto mt-7 max-w-4xl font-head leading-[0.98] ${classeTitulo}`}>{dados.titulo}</h1>
           {dados.cliente && <p className="mt-3 text-lg text-muted">{dados.cliente}</p>}
@@ -609,7 +629,7 @@ export default function GalleryClient({ slug, inicial }: { slug: string; inicial
     }
     return (
       <header className="px-6 pb-6 pt-16 text-center md:pt-24">
-        {mostrarNome && <div className="olho">{dados.estudio}</div>}
+        <TopoCapa />
         <h1 className={`mx-auto mt-4 max-w-4xl font-head leading-[0.95] ${classeTitulo}`}>{dados.titulo}</h1>
         {dados.cliente && <p className="mt-4 text-lg text-muted">{dados.cliente}</p>}
       </header>
