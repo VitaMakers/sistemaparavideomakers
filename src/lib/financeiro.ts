@@ -42,6 +42,49 @@ export const faltaDe = (l: Lancamento) => Math.max(0, l.valor_centavos - recebid
 // Está totalmente quitado?
 export const quitadoDe = (l: Lancamento) => recebidoDe(l) >= l.valor_centavos;
 
+// ---------- cobranças da semana ----------
+export type ItemCobranca = {
+  id: string;
+  descricao: string;
+  cliente: string | null;
+  valor_centavos: number;
+  falta: number;
+  vencimento: string;
+  dias: number; // dias até o vencimento (negativo = vencido)
+  parcela: string | null; // ex.: "2/6" ou null
+};
+export type Cobrancas = {
+  vencidas: ItemCobranca[];
+  semana: ItemCobranca[];
+  totalVencido: number;
+  totalSemana: number;
+};
+
+// A partir das receitas em aberto, separa o que já venceu e o que vence nos
+// próximos 7 dias — para o painel de cobranças do dashboard.
+export function cobrancasDaSemana(aberto: Lancamento[]): Cobrancas {
+  const itens: ItemCobranca[] = aberto
+    .filter((l) => faltaDe(l) > 0)
+    .map((l) => ({
+      id: l.id,
+      descricao: l.descricao,
+      cliente: contatoDe(l)?.nome ?? null,
+      valor_centavos: l.valor_centavos,
+      falta: faltaDe(l),
+      vencimento: l.vencimento,
+      dias: diasAte(l.vencimento),
+      parcela: l.parcela_total && l.parcela_total > 1 ? `${l.parcela_num}/${l.parcela_total}` : null,
+    }));
+  const vencidas = itens.filter((i) => i.dias < 0).sort((a, b) => a.dias - b.dias);
+  const semana = itens.filter((i) => i.dias >= 0 && i.dias <= 7).sort((a, b) => a.dias - b.dias);
+  return {
+    vencidas,
+    semana,
+    totalVencido: vencidas.reduce((n, i) => n + i.falta, 0),
+    totalSemana: semana.reduce((n, i) => n + i.falta, 0),
+  };
+}
+
 // ---------- período ----------
 export function periodoAtual(): Periodo {
   const d = new Date();

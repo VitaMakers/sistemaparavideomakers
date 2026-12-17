@@ -1,6 +1,7 @@
 import { estudioAtual } from "@/lib/estudio";
 import {
   calcularVisaoGeral,
+  cobrancasDaSemana,
   desloca,
   fimMes,
   inicioMes,
@@ -33,12 +34,14 @@ export default async function FinanceiroPage({
   const janela = (janelaRes.data ?? []) as unknown as Lancamento[];
   const aberto = (abertoRes.data ?? []) as unknown as Lancamento[];
   const visao = calcularVisaoGeral(janela, aberto, periodo);
+  const cobrancas = cobrancasDaSemana(aberto);
 
   return (
     <FinanceiroVisao
       tenantId={estudio.id}
       periodo={periodo}
       visao={visao}
+      cobrancas={cobrancas}
       categorias={(catRes.data ?? []) as Categoria[]}
       contatos={(contRes.data ?? []) as Contato[]}
     />

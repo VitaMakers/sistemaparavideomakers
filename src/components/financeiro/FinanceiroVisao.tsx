@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { reais } from "@/lib/formato";
-import { desloca, periodoISO, nomeMes, type Periodo, type VisaoGeral } from "@/lib/financeiro";
+import { reais, dataCurta } from "@/lib/formato";
+import { desloca, periodoISO, nomeMes, type Periodo, type VisaoGeral, type Cobrancas, type ItemCobranca } from "@/lib/financeiro";
 import NovoLancamento, { type Categoria, type Contato } from "./NovoLancamento";
+import RegistrarPagamento from "./RegistrarPagamento";
 
 const VERDE = "#2f6a4f";
 const VERMELHO = "#a0453a";
@@ -24,6 +25,41 @@ function curto(centavos: number): string {
   return `${sinal}R$ ${f(v, 0)}`;
 }
 
+function diasRotulo(dias: number): string {
+  if (dias < 0) return `venceu há ${-dias} ${-dias === 1 ? "dia" : "dias"}`;
+  if (dias === 0) return "vence hoje";
+  if (dias === 1) return "vence amanhã";
+  return `vence em ${dias} dias`;
+}
+
+function LinhaCobranca({ item, cor, aoCobrar }: { item: ItemCobranca; cor: string; aoCobrar: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-dashed border-line py-2.5 first:border-t-0">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-medium text-ink">{item.cliente ?? item.descricao}</span>
+          {item.parcela && <span className="shrink-0 rounded-full bg-panel-2 px-1.5 py-0.5 text-[0.6rem] text-muted">{item.parcela}</span>}
+        </div>
+        <div className="truncate text-xs text-muted">
+          <span style={{ color: item.dias < 0 ? cor : undefined }}>{diasRotulo(item.dias)}</span>
+          {" · "}{dataCurta(item.vencimento)}
+          {item.cliente ? ` · ${item.descricao}` : ""}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="whitespace-nowrap text-right text-sm font-semibold" style={{ color: cor }}>{reais(item.falta)}</div>
+        <button
+          type="button"
+          onClick={aoCobrar}
+          className="rounded-full border border-line bg-panel px-3 py-1 text-xs font-medium text-ink hover:bg-panel-2"
+        >
+          Registrar
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Mini({ titulo, valor, rodape, cor }: { titulo: string; valor: string; rodape: string; cor?: string }) {
   return (
     <div className="flex min-h-[7.5rem] flex-col justify-between rounded-[22px] border border-line bg-panel p-4">
@@ -35,15 +71,17 @@ function Mini({ titulo, valor, rodape, cor }: { titulo: string; valor: string; r
 }
 
 export default function FinanceiroVisao({
-  tenantId, periodo, visao, categorias, contatos,
+  tenantId, periodo, visao, cobrancas, categorias, contatos,
 }: {
   tenantId: string;
   periodo: Periodo;
   visao: VisaoGeral;
+  cobrancas: Cobrancas;
   categorias: Categoria[];
   contatos: Contato[];
 }) {
   const [form, setForm] = useState<null | "receita" | "despesa">(null);
+  const [cobrar, setCobrar] = useState<ItemCobranca | null>(null);
   const anterior = periodoISO(desloca(periodo, -1));
   const proximo = periodoISO(desloca(periodo, 1));
 
@@ -147,6 +185,77 @@ export default function FinanceiroVisao({
           <div className="mt-4 text-xs text-muted">{visao.aPagarQtd} {visao.aPagarQtd === 1 ? "lançamento" : "lançamentos"}{venceEm(visao.proximoPagarDias)}</div>
         </div>
       </div>
+
+      {/* Cobranças da semana */}
+      {(cobrancas.vencidas.length > 0 || cobrancas.semana.length > 0) && (
+        <div className="dash-cartao mt-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-medium tracking-tight">Cobranças da semana</h2>
+              <p className="text-xs text-muted">Quem precisa pagar — vencidas e a vencer nos próximos 7 dias</p>
+            </div>
+            <Link href="/app/financeiro/receber" className="dash-seta -mt-1" aria-label="Abrir A Receber">↗</Link>
+          </div>
+
+          <div className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2">
+            {/* Vencidas */}
+            <div className="min-w-0">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <span className="h-2 w-2 rounded-full" style={{ background: VERMELHO }} />
+                  Vencidas
+                  <span className="text-xs text-muted">({cobrancas.vencidas.length})</span>
+                </span>
+                <span className="text-sm font-semibold" style={{ color: VERMELHO }}>{reais(cobrancas.totalVencido)}</span>
+              </div>
+              <div className="mt-1.5">
+                {cobrancas.vencidas.length === 0 ? (
+                  <p className="py-2.5 text-xs text-muted">Nada vencido. 🎉</p>
+                ) : (
+                  <>
+                    {cobrancas.vencidas.slice(0, 5).map((i) => (
+                      <LinhaCobranca key={i.id} item={i} cor={VERMELHO} aoCobrar={() => setCobrar(i)} />
+                    ))}
+                    {cobrancas.vencidas.length > 5 && (
+                      <Link href="/app/financeiro/receber" className="mt-2 block text-xs text-muted hover:text-ink">
+                        + {cobrancas.vencidas.length - 5} vencidas →
+                      </Link>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Esta semana */}
+            <div className="min-w-0">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <span className="h-2 w-2 rounded-full" style={{ background: "#c58a3a" }} />
+                  Esta semana
+                  <span className="text-xs text-muted">({cobrancas.semana.length})</span>
+                </span>
+                <span className="text-sm font-semibold" style={{ color: "#c58a3a" }}>{reais(cobrancas.totalSemana)}</span>
+              </div>
+              <div className="mt-1.5">
+                {cobrancas.semana.length === 0 ? (
+                  <p className="py-2.5 text-xs text-muted">Nada vencendo nos próximos 7 dias.</p>
+                ) : (
+                  <>
+                    {cobrancas.semana.slice(0, 5).map((i) => (
+                      <LinhaCobranca key={i.id} item={i} cor="#c58a3a" aoCobrar={() => setCobrar(i)} />
+                    ))}
+                    {cobrancas.semana.length > 5 && (
+                      <Link href="/app/financeiro/receber" className="mt-2 block text-xs text-muted hover:text-ink">
+                        + {cobrancas.semana.length - 5} a vencer →
+                      </Link>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Indicadores + gráficos */}
       <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_1.45fr_1.1fr]">
@@ -275,6 +384,15 @@ export default function FinanceiroVisao({
 
       {form && (
         <NovoLancamento tenantId={tenantId} tipo={form} categorias={categorias} contatos={contatos} aoFechar={() => setForm(null)} />
+      )}
+
+      {cobrar && (
+        <RegistrarPagamento
+          tenantId={tenantId}
+          tipo="receita"
+          lancamento={{ id: cobrar.id, descricao: cobrar.descricao, valor_centavos: cobrar.valor_centavos, pago: false }}
+          aoFechar={() => setCobrar(null)}
+        />
       )}
     </div>
   );
